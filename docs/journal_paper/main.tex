@@ -86,11 +86,12 @@ activation steering, large language models}
 Large language models (LLMs) are increasingly used in multi-agent systems in which one model critiques, verifies, or revises another model's output.
 Such interactions can improve factuality and reasoning \cite{du2024debate}, but their reliability depends on how the receiving model handles the feedback.
 Adopting incorrect feedback propagates errors, and resisting correct feedback prevents useful correction. Prior work has shown that a model's willingness
-to revise is not the same as reliable error correction \cite{huang2024selfcorrect,sharma2024sycophancy}. Behavioral evaluation can show whether a model
-changed its answer, but not how the model represented the feedback or what drove its decision. An internal signal that predicts adoption may reflect
-disagreement, uncertainty, the type of answer proposed, the order in which answers were presented, or a downstream consequence of the decision itself.
+to revise is not the same as reliable error correction \cite{huang2024selfcorrect,sharma2024sycophancy}, so it matters why a model adopts or retains
+feedback, not only whether it does. Behavioral evaluation answers only the second question. Looking inside the model does not settle the first on its own:
+an internal signal that predicts adoption may reflect disagreement, uncertainty, the type of answer proposed, the order in which answers were presented, or
+a downstream consequence of the decision itself. The open problem is to tell which of these signals the decision actually depends on.
 
-Sparse autoencoders (SAEs) offer one approach to this problem. An SAE decomposes a dense model activation into a larger set of sparsely active features,
+Sparse autoencoders (SAEs) offer one way to separate these possibilities. An SAE decomposes a dense model activation into a larger set of sparsely active features,
 which may isolate more coherent patterns than individual neurons \cite{cunningham2023sparse,gao2025scaling}. Sparsity does not, however, guarantee that a
 feature has a single meaning or that it influences behavior. Recent evaluations have found that SAE features often fail to outperform simpler baselines on
 probing and steering tasks \cite{kantamneni2025useful,wu2025axbench}. It therefore remains unclear whether SAE features found in a feedback setting provide
