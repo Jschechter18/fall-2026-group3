@@ -161,6 +161,16 @@ the Solver could retain A1, adopt C1, or give another answer. A separate
 Validator, using the Gemma checkpoint, compared A2 with the gold answer and
 aliases. Correctness was recorded separately from feedback uptake.
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{agent_architecture}
+\caption{Solver--Critic--Validator architecture for one episode. The Critic
+first answers without seeing A1 and then compares its answer with A1. Only its
+recommended answer, C1, is presented to the Solver on the second attempt; the
+Validator separately evaluates correctness against the reference answer.}
+\label{fig:agent-architecture}
+\end{figure}
+
 We combined MuSiQue questions \cite{trivedi2022musique} with synthetic
 multi-hop questions generated using Claude Opus 5 to increase coverage of
 two-, three-, and four-hop structures. Generated examples were checked for
@@ -174,6 +184,9 @@ reserved 10,105 episodes for interventions; the remainder was split into
 training (72,846), validation (9,105), and test (9,112), keeping related
 question families together.
 
+The complete end-to-end pipeline and episode schema are provided in
+Appendix~\ref{secA1} to keep the main Methods section concise.
+
 Claude Sonnet 4.5 classified each episode by comparing the semantic positions
 of A1, C1, and A2, without seeing the gold answer or judging correctness.
 Adoption meant A1 and C1 differed and A2 matched C1; Retention meant they
@@ -182,6 +195,31 @@ Out covered a third answer or an indeterminate comparison. Adoption and
 Retention provided 35,524 binary episodes. In a blind, stratified audit,
 human--Claude labels agreed on 84 of 100 validation episodes (Cohen's
 $\kappa = 0.787$).
+
+The audit sample contained 25 episodes per Claude label and 50 episodes from
+each data source. Each episode was relabeled by one human annotator who was
+blind to Claude's label. Table~\ref{tab:human-claude-audit} reports the full
+confusion matrix; rows are human labels and columns are Claude labels.
+
+\begin{table}[htbp]
+\centering
+\caption{Human--Claude labeling audit on 100 stratified validation episodes.
+Rows are human labels and columns are Claude labels.}
+\label{tab:human-claude-audit}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Human $\backslash$ Claude & Adoption & Retention & Agreement & Out & Total \\
+\midrule
+Adoption  & 23 & 0  & 0  & 5  & 28 \\
+Retention & 0  & 21 & 0  & 3  & 24 \\
+Agreement & 2  & 4  & 25 & 2  & 33 \\
+Out       & 0  & 0  & 0  & 15 & 15 \\
+\midrule
+Total     & 25 & 25 & 25 & 25 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 During each Solver attempt, forward hooks retained residual-stream outputs at
 the final prompt token, at the end of the assistant-turn header immediately
@@ -461,9 +499,33 @@ TODO ISRAEL
 %%=====================================================================%%
 \begin{appendices}
 
-\section{TODO appendix title}\label{secA1}
+\section{Pipeline and dataset visuals}\label{secA1}
 
-TODO ISRAEL
+The following figures provide the full collection and analysis context for the
+compact architecture figure in the main Methods section.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{pipeline_overview}
+\caption{End-to-end experimental pipeline. MuSiQue and synthetic questions
+are partitioned by question family, run through the Solver--Critic interaction,
+and labeled after the Solver's second response. The resulting activations and
+labels feed layer selection, SAE training, prediction, and causal intervention.}
+\label{fig:appendix-pipeline-overview}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{dataset_schema_and_integrity_audit}
+\caption{Dataset structure and integrity checks. Each episode preserves the
+question, context, candidate answers, Solver responses, labels, partition, and
+provenance fields used by downstream analyses.}
+\label{fig:appendix-dataset-schema}
+\end{figure}
+
+\clearpage
 
 
 \begin{algorithm}[H]
