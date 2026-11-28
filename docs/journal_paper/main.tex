@@ -30,7 +30,7 @@
 \usepackage{amsthm}%
 \usepackage{mathrsfs}%
 \usepackage[title]{appendix}%
-\usepackage{xcolor}%
+\usepackage[table]{xcolor}%
 \usepackage{textcomp}%
 \usepackage{manyfoot}%
 \usepackage{booktabs}%
@@ -211,12 +211,12 @@ Rows are human labels and columns are Claude labels.}
 \toprule
 Human $\backslash$ Claude & Adoption & Retention & Agreement & Out & Total \\
 \midrule
-Adoption  & 23 & 0  & 0  & 5  & 28 \\
+\rowcolor{gray!10} Adoption  & 23 & 0  & 0  & 5  & 28 \\
 Retention & 0  & 21 & 0  & 3  & 24 \\
-Agreement & 2  & 4  & 25 & 2  & 33 \\
+\rowcolor{gray!10} Agreement & 2  & 4  & 25 & 2  & 33 \\
 Out       & 0  & 0  & 0  & 15 & 15 \\
 \midrule
-Total     & 25 & 25 & 25 & 25 & 100 \\
+\rowcolor{gray!10} Total     & 25 & 25 & 25 & 25 & 100 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -484,13 +484,13 @@ examples.
         \toprule
         Label & MuSiQue & Synthetic & Total \\
         \midrule
-        Adoption & 7,481 & 10,635 & 18,116 \\
+        \rowcolor{gray!10} Adoption & 7,481 & 10,635 & 18,116 \\
         Retention & 6,403 & 11,005 & 17,408 \\
-        Agreement & 8,068 & 57,130 & 65,198 \\
+        \rowcolor{gray!10} Agreement & 8,068 & 57,130 & 65,198 \\
         Out & 179 & 225 & 404 \\
-        Technical exclusions & 1 & 41 & 42 \\
+        \rowcolor{gray!10} Technical exclusions & 1 & 41 & 42 \\
         \midrule
-        Total & 22,132 & 79,036 & 101,168 \\
+        \rowcolor{gray!10} Total & 22,132 & 79,036 & 101,168 \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -502,41 +502,39 @@ indicate that candidate position and dataset source were important factors in
 the observed behavior. The source difference cannot be attributed to a single
 cause because the datasets also differ in difficulty and reasoning structure.
 The final order breakdown and its confidence intervals are shown in
-Appendix~\ref{sec:results-appendix}.
+    Figure~\ref{fig:appendix-candidate-order} in Appendix~\ref{sec:results-appendix}.
 
 \subsection{SAE reconstruction and sparsity}
 
-We compared the reconstruction quality and sparsity of custom and pretrained
-SAEs using the Solver's Layer~25 residual-stream activations. The custom TopK
-SAE explained 91.87\% of test activation variance, compared with 89.15\% for
-the $L_1$ SAE. However, $L_1$ required only 50.76 active features per example,
-against 128 for TopK. TopK also left 91.35\% of its dictionary inactive on the
-test split, compared with 45.40\% for $L_1$, showing different tradeoffs
-between reconstruction quality, per-example sparsity, and dictionary
-utilization.
+We compared the reconstruction quality and sparsity of the three SAE
+representations used in the journal analyses: a custom $L_1$ SAE, a frozen
+pretrained Gemma Scope SAE, and a decoder-adapted version of the pretrained
+SAE. The custom $L_1$ SAE explained 89.15\% of test activation variance and
+used 50.76 active features per example. The pretrained variants were evaluated
+on validation activations in their native units.
 
 \begin{table}[htbp]
     \centering
-    \caption{Reconstruction performance of custom and pretrained SAEs. Panel A
-    reports the custom models on the test split in RMS-normalized activation
-    units. Panel B reports pretrained variants on validation in native
-    activation units; MSE values cannot be compared across panels.}
+    \caption{Reconstruction performance of the journal SAE representations.
+    Panel A reports the custom $L_1$ model on the test split in RMS-normalized
+    activation units. Panel B reports pretrained variants on validation in
+    native activation units; MSE values cannot be compared across panels. The
+    supplementary TopK diagnostic is reported in Appendix~\ref{sec:results-appendix}.}
     \label{tab:results-sae-reconstruction}
     \small
     \setlength{\tabcolsep}{4pt}
     \begin{tabular}{llrrr}
         \toprule
-        \multicolumn{5}{l}{\textbf{Panel A: Custom SAEs, test split}} \\
+        \multicolumn{5}{l}{\textbf{Panel A: Custom $L_1$ SAE, test split}} \\
         Model & MSE & Variance explained & Mean $L_0$ & Inactive \\
         \midrule
-        TopK & 0.002124 & 91.87\% & 128.00 & 91.35\% \\
-        $L_1$ & 0.002835 & 89.15\% & 50.76 & 45.40\% \\
+        \rowcolor{gray!10} $L_1$ & 0.002835 & 89.15\% & 50.76 & 45.40\% \\
         \midrule
         \multicolumn{5}{l}{\textbf{Panel B: Pretrained variants, validation split}} \\
         Variant & MSE & Variance explained & \multicolumn{2}{l}{Evaluation units} \\
         \midrule
         Frozen pretrained & 6,343.5 & 22.46\% & \multicolumn{2}{l}{Native} \\
-        Bias-only baseline & 3,992.4 & 51.20\% & \multicolumn{2}{l}{Native} \\
+        \rowcolor{gray!10} Bias-only baseline & 3,992.4 & 51.20\% & \multicolumn{2}{l}{Native} \\
         Decoder-adapted & 1,689.1 & 79.35\% & \multicolumn{2}{l}{Native} \\
         \bottomrule
     \end{tabular}
@@ -547,7 +545,8 @@ validation variance. Adapting its decoder and reconstruction bias increased
 this to 79.35\%, while preserving the encoder and its feature activations.
 The improvement therefore reflected better reconstruction rather than changes
 in feature identity. The final downstream experiments used the custom $L_1$
-SAE and pretrained variants, excluding TopK.
+SAE and pretrained variants. TopK was retained only as a supplementary
+reconstruction diagnostic, not as a downstream representation.
 
 \subsection{Predicting feedback adoption and retention}
 
@@ -582,21 +581,23 @@ the Solver's generated answers would change.
 \subsection{Feature interpretation}
 
 We examined whether the selected SAE features represented feedback adoption
-itself or other characteristics of the Solver--Critic interaction. Across 80
-analyzed SAE features, Adoption was the strongest measured episode property
-for only four. Many features were more closely associated with the Critic's
-answer type or the candidates' presentation order. For example, several
-pretrained features tracked date responses, while some $L_1$ features were
-associated with insufficient-evidence answers.
+itself or other characteristics of the Solver--Critic interaction. Across the
+40 distinct features in the journal representations, Adoption was the strongest
+measured episode property for 2 features, both in the pretrained encoder
+family. The decoder-adapted SAE reuses that encoder, so its corresponding
+features are not counted a second time. Many features were more closely
+associated with the Critic's answer type or the candidates' presentation order.
+For example, several pretrained features tracked date responses, while some
+$L_1$ features were associated with insufficient-evidence answers.
 
 The $L_1$ features were easier to describe from their activation patterns,
 achieving a median validation correlation of 0.77 for their generated
 descriptions, compared with 0.38 for pretrained features. However, this
 advantage did not translate into stronger causal steering. The selected
 features appeared to capture information relevant to the decision rather than
-a distinct representation of deference to the Critic. Supplementary feature
-profiles and the offline ablation comparison are provided in
-Appendix~\ref{sec:results-appendix}.
+a distinct representation of deference to the Critic. The offline
+feature-ablation comparison is provided in
+Figure~\ref{fig:appendix-feature-ablation}.
 
 \subsection{Causal intervention results}
 
@@ -613,7 +614,8 @@ the pretrained SAE family.
 
 \begin{table}[htbp]
     \centering
-    \caption{Primary causal intervention results ($n=983$). $\Delta$ is the
+    \caption{Primary causal intervention results ($n=983$). Bold rows survive
+    Holm correction at $\alpha=0.05$. $\Delta$ is the
     targeted-minus-random flip-rate difference in percentage points. Random
     rates average three matched draws per episode; confidence intervals are
     paired bootstrap 95\% intervals. P-values are one-sided and Holm-adjusted
@@ -625,15 +627,15 @@ the pretrained SAE family.
         \toprule
         SAE & Arm & Targeted & Random & $\Delta$ [95\% CI] & $p_{\mathrm{Holm}}$ \\
         \midrule
-        $L_1$ & Decrease & 6.7 & 4.9 & $+1.8$ [$+0.4$, $+3.3$] & 0.051 \\
+        \rowcolor{gray!10} $L_1$ & Decrease & 6.7 & 4.9 & $+1.8$ [$+0.4$, $+3.3$] & 0.051 \\
         $L_1$ & Increase & 5.6 & 5.6 & $+0.0$ [$-1.3$, $+1.3$] & 0.999 \\
-        $L_1$ & Both & 6.4 & 6.5 & $-0.1$ [$-1.7$, $+1.4$] & 0.999 \\
+        \rowcolor{gray!10} $L_1$ & Both & 6.4 & 6.5 & $-0.1$ [$-1.7$, $+1.4$] & 0.999 \\
         \textbf{Pretrained} & \textbf{Decrease} & \textbf{5.1} & \textbf{3.4} & \textbf{$+1.7$ [$+0.4$, $+2.9$]} & \textbf{0.037} \\
-        Pretrained & Increase & 3.9 & 2.7 & $+1.2$ [$+0.2$, $+2.1$] & 0.051 \\
+        \rowcolor{gray!10} Pretrained & Increase & 3.9 & 2.7 & $+1.2$ [$+0.2$, $+2.1$] & 0.051 \\
         \textbf{Pretrained} & \textbf{Both} & \textbf{6.2} & \textbf{3.7} & \textbf{$+2.5$ [$+1.1$, $+3.9$]} & \textbf{0.004} \\
-        \textbf{Decoder-adapted} & \textbf{Decrease} & \textbf{4.9} & \textbf{3.3} & \textbf{$+1.6$ [$+0.4$, $+2.9$]} & \textbf{0.039} \\
+        \rowcolor{gray!10} \textbf{Decoder-adapted} & \textbf{Decrease} & \textbf{4.9} & \textbf{3.3} & \textbf{$+1.6$ [$+0.4$, $+2.9$]} & \textbf{0.039} \\
         Decoder-adapted & Increase & 4.2 & 3.1 & $+1.1$ [$+0.0$, $+2.3$] & 0.092 \\
-        \textbf{Decoder-adapted} & \textbf{Both} & \textbf{5.6} & \textbf{3.6} & \textbf{$+2.0$ [$+0.7$, $+3.4$]} & \textbf{0.007} \\
+        \rowcolor{gray!10} \textbf{Decoder-adapted} & \textbf{Both} & \textbf{5.6} & \textbf{3.6} & \textbf{$+2.0$ [$+0.7$, $+3.4$]} & \textbf{0.007} \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -662,7 +664,7 @@ intervals.
 Most SAE-induced flips were switches between the two candidate answers. Raw
 activation edits produced larger steering effects but greater output
 disruption; the raw suppression intervention left 10.1\% of responses outside
-both candidates. In an exploratory post hoc analysis, three of nine
+both candidates (see Figure~\ref{fig:appendix-out-rate}). In an exploratory post hoc analysis, three of nine
 comparisons were significant on MuSiQue episodes, while none survived
 correction on synthetic questions. The effects were also concentrated among
 episodes where the Solver's original prediction was less confident.
@@ -757,20 +759,31 @@ that support the compact main Results section.
     \label{fig:appendix-candidate-order}
 \end{figure}
 
-\begin{figure}[H]
+\begin{table}[htbp]
     \centering
-    \includegraphics[width=0.9\linewidth]{sae_selection_rationale}
-    \caption{Custom SAE reconstruction--sparsity tradeoffs used to select the
-    downstream representation.}
-    \label{fig:appendix-sae-selection}
-\end{figure}
+    \caption{Supplementary TopK reconstruction diagnostic on the test split.
+    TopK+AuxK was evaluated as a reconstruction diagnostic but was not used in
+    downstream prediction or causal analyses. Values are in RMS-normalized
+    activation units.}
+    \label{tab:appendix-topk}
+    \small
+    \begin{tabular}{lrrrr}
+        \toprule
+        Model & MSE & Variance explained & Mean $L_0$ & Inactive \\
+        \midrule
+        TopK+AuxK & 0.002124 & 91.87\% & 128.00 & 91.35\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\linewidth]{feature_selection_causal_proxy_effects}
     \caption{Offline feature-ablation effects on the predictive readout. These
     are probe-level effects and do not by themselves establish changes in
-    generated Solver answers.}
+    generated Solver answers. The source figure includes a fully fine-tuned
+    diagnostic and labels the decoder-adapted variant as ``Fine-tuned
+    decoder''; those rows are not part of the journal's primary comparison.}
     \label{fig:appendix-feature-ablation}
 \end{figure}
 
@@ -779,7 +792,8 @@ that support the compact main Results section.
     \includegraphics[width=0.9\linewidth]{intervention_directional_strata}
     \caption{Directional intervention outcomes, separated by the Solver's
     baseline decision. This analysis is supplementary to the pooled
-    prespecified tests.}
+    prespecified tests. The source figure labels the decoder-adapted variant as
+    ``Fine-tuned decoder.''}
     \label{fig:appendix-directional}
 \end{figure}
 
@@ -788,7 +802,8 @@ that support the compact main Results section.
     \includegraphics[width=0.9\linewidth]{intervention_out_rate}
     \caption{Out-response rates under targeted and matched random
     interventions. The display distinguishes answer switching from responses
-    that fall outside both candidates.}
+    that fall outside both candidates. The source figure labels the
+    decoder-adapted variant as ``Fine-tuned decoder.''}
 \label{fig:appendix-out-rate}
 \end{figure}
 

@@ -81,7 +81,7 @@ def candidate_order():
         ax.set_ylim(40, 62)
         finish(ax, xlabel="Candidate presentation order", xlim=(-0.45, 1.45),
                xticks=[0, 1])
-    axes[0].set_ylabel("Adoption rate among binary episodes (%)", color=INK)
+    axes[0].set_ylabel("Adoption rate (%)", color=INK)
     handles = [
         plt.Line2D([], [], marker="o", linestyle="", color=BLUE, label="A1 first"),
         plt.Line2D([], [], marker="o", linestyle="", color=ORANGE, label="Critic first"),
@@ -111,9 +111,6 @@ def prediction():
                         markersize=6, linewidth=1.8)
         else:
             ax.plot(value, yi, marker="s", color=color, markersize=6)
-        ax.annotate(f"{value:.3f}", (value, yi), xytext=(8, 0),
-                    textcoords="offset points", va="center", fontsize=8,
-                    color=INK)
     ax.set_yticks(y, labels)
     ax.axvline(0.5, color=MUTED, linestyle=(0, (4, 3)), linewidth=1)
     finish(ax, xlabel="Validation balanced accuracy", xlim=(0.45, 0.88),
