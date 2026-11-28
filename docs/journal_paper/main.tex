@@ -460,7 +460,217 @@ TODO RAYE
 
 \section{Results}\label{sec:results}
 
-TODO ISRAEL
+\subsection{Behavioral outcomes and dataset composition}
+
+The final collection contained 101,168 Solver--Critic episodes across MuSiQue
+and synthetic multi-hop questions. Claude Sonnet~4.5 labeled 18,116 episodes
+as Adoption, 17,408 as Retention, 65,198 as Agreement, and 404 as Out, with
+42 technical exclusions. This left 35,524 episodes for the binary
+Adoption-versus-Retention task, of which 51.0\% were Adoption.
+
+The two data sources produced different behavioral distributions. MuSiQue
+generated Adoption or Retention in 62.7\% of episodes, compared with 27.4\%
+for synthetic questions, where Agreement was more common. However, the larger
+synthetic collection still contributed approximately 61\% of the binary
+examples.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Behavioral label distribution across the final collection.}
+    \label{tab:results-label-distribution}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lrrr}
+        \toprule
+        Label & MuSiQue & Synthetic & Total \\
+        \midrule
+        Adoption & 7,481 & 10,635 & 18,116 \\
+        Retention & 6,403 & 11,005 & 17,408 \\
+        Agreement & 8,068 & 57,130 & 65,198 \\
+        Out & 179 & 225 & 404 \\
+        Technical exclusions & 1 & 41 & 42 \\
+        \midrule
+        Total & 22,132 & 79,036 & 101,168 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Candidate order also affected the Solver's decision. Presenting the Critic's
+answer first increased Adoption by 6.4 percentage points on MuSiQue but
+decreased it by 8.1 points on synthetic questions. These opposing effects
+indicate that candidate position and dataset source were important factors in
+the observed behavior. The source difference cannot be attributed to a single
+cause because the datasets also differ in difficulty and reasoning structure.
+The final order breakdown and its confidence intervals are shown in
+Appendix~\ref{sec:results-appendix}.
+
+\subsection{SAE reconstruction and sparsity}
+
+We compared the reconstruction quality and sparsity of custom and pretrained
+SAEs using the Solver's Layer~25 residual-stream activations. The custom TopK
+SAE explained 91.87\% of test activation variance, compared with 89.15\% for
+the $L_1$ SAE. However, $L_1$ required only 50.76 active features per example,
+against 128 for TopK. TopK also left 91.35\% of its dictionary inactive on the
+test split, compared with 45.40\% for $L_1$, showing different tradeoffs
+between reconstruction quality, per-example sparsity, and dictionary
+utilization.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Reconstruction performance of custom and pretrained SAEs. Panel A
+    reports the custom models on the test split in RMS-normalized activation
+    units. Panel B reports pretrained variants on validation in native
+    activation units; MSE values cannot be compared across panels.}
+    \label{tab:results-sae-reconstruction}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{llrrr}
+        \toprule
+        \multicolumn{5}{l}{\textbf{Panel A: Custom SAEs, test split}} \\
+        Model & MSE & Variance explained & Mean $L_0$ & Inactive \\
+        \midrule
+        TopK+AuxK & 0.002124 & 91.87\% & 128.00 & 91.35\% \\
+        $L_1$ & 0.002835 & 89.15\% & 50.76 & 45.40\% \\
+        \midrule
+        \multicolumn{5}{l}{\textbf{Panel B: Pretrained variants, validation split}} \\
+        Variant & MSE & Variance explained & \multicolumn{2}{l}{Evaluation units} \\
+        \midrule
+        Frozen pretrained & 6,343.5 & 22.46\% & \multicolumn{2}{l}{Native} \\
+        Bias-only baseline & 3,992.4 & 51.20\% & \multicolumn{2}{l}{Native} \\
+        Decoder-adapted & 1,689.1 & 79.35\% & \multicolumn{2}{l}{Native} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The frozen pretrained Gemma Scope SAE initially explained 22.46\% of
+validation variance. Adapting its decoder and reconstruction bias increased
+this to 79.35\%, while preserving the encoder and its feature activations.
+The improvement therefore reflected better reconstruction rather than changes
+in feature identity. The final downstream experiments used the custom $L_1$
+SAE and pretrained variants, excluding TopK.
+
+\subsection{Predicting feedback adoption and retention}
+
+We evaluated whether the SAE representations could predict the Solver's
+decision to adopt or retain the Critic's recommendation. Raw Layer~25
+activations achieved the highest validation balanced accuracy of 0.843 (95\%
+CI: 0.830--0.856). The custom $L_1$ SAE reached 0.773 (95\% CI:
+0.758--0.787), while both the pretrained and decoder-adapted SAEs achieved
+0.706 (95\% CI: 0.690--0.722). All exceeded the text-only baseline of 0.623
+and the pre-feedback activation baseline of 0.597.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{prediction_performance}
+    \caption{Validation balanced accuracy for predicting Adoption versus
+    Retention. Error bars show the reported 95\% confidence intervals for the
+    four activation-based representations; the two comparison baselines are
+    shown without intervals because none were reported. Sparse representations
+    contained predictive information beyond the baselines, but none
+    outperformed raw Layer~25 activations.}
+    \label{fig:results-prediction}
+\end{figure}
+
+Offline ablation provided additional evidence that the selected features were
+influential within the predictive models. Removing the ten highest-ranked
+$L_1$ features reduced probe-predicted acceptance by 40.4 percentage points,
+compared with almost no change under matched random-feature ablation. The
+decoder-adapted SAE showed a 21.0-point reduction. These results demonstrated
+sensitivity of the probe to the selected features, but did not establish that
+the Solver's generated answers would change.
+
+\subsection{Feature interpretation}
+
+We examined whether the selected SAE features represented feedback adoption
+itself or other characteristics of the Solver--Critic interaction. Across 80
+analyzed SAE features, Adoption was the strongest measured episode property
+for only four. Many features were more closely associated with the Critic's
+answer type or the candidates' presentation order. For example, several
+pretrained features tracked date responses, while some $L_1$ features were
+associated with insufficient-evidence answers.
+
+The $L_1$ features were easier to describe from their activation patterns,
+achieving a median validation correlation of 0.77 for their generated
+descriptions, compared with 0.38 for pretrained features. However, this
+advantage did not translate into stronger causal steering. The selected
+features appeared to capture information relevant to the decision rather than
+a distinct representation of deference to the Critic. Supplementary feature
+profiles and the offline ablation comparison are provided in
+Appendix~\ref{sec:results-appendix}.
+
+\subsection{Causal intervention results}
+
+We evaluated the selected features on 1,000 held-out episodes. Unedited replay
+reproduced the original response and label for every episode. Seventeen were
+excluded from the final analysis because random-direction edits produced empty
+responses that could not be labeled, leaving 983 episodes.
+
+We compared targeted feature interventions with random-direction edits matched
+to 20\% of the original activation norm. Across nine prespecified comparisons,
+four targeted interventions produced significantly more decision flips than
+random controls after Holm correction. All four significant effects came from
+the pretrained SAE family.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Primary causal intervention results ($n=983$). $\Delta$ is the
+    targeted-minus-random flip-rate difference in percentage points. Random
+    rates average three matched draws per episode; confidence intervals are
+    paired bootstrap 95\% intervals. P-values are one-sided and Holm-adjusted
+    across the nine prespecified comparisons.}
+    \label{tab:results-causal}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{llrrrl}
+        \toprule
+        SAE & Arm & Targeted & Random & $\Delta$ [95\% CI] & $p_{\mathrm{Holm}}$ \\
+        \midrule
+        $L_1$ & Decrease & 6.7 & 4.9 & $+1.8$ [$+0.4$, $+3.3$] & 0.051 \\
+        $L_1$ & Increase & 5.6 & 5.6 & $+0.0$ [$-1.3$, $+1.3$] & 0.999 \\
+        $L_1$ & Both & 6.4 & 6.5 & $-0.1$ [$-1.7$, $+1.4$] & 0.999 \\
+        \textbf{Pretrained} & \textbf{Decrease} & \textbf{5.1} & \textbf{3.4} & \textbf{$+1.7$ [$+0.4$, $+2.9$]} & \textbf{0.037} \\
+        Pretrained & Increase & 3.9 & 2.7 & $+1.2$ [$+0.2$, $+2.1$] & 0.051 \\
+        \textbf{Pretrained} & \textbf{Both} & \textbf{6.2} & \textbf{3.7} & \textbf{$+2.5$ [$+1.1$, $+3.9$]} & \textbf{0.004} \\
+        \textbf{Decoder-adapted} & \textbf{Decrease} & \textbf{4.9} & \textbf{3.3} & \textbf{$+1.6$ [$+0.4$, $+2.9$]} & \textbf{0.039} \\
+        Decoder-adapted & Increase & 4.2 & 3.1 & $+1.1$ [$+0.0$, $+2.3$] & 0.092 \\
+        \textbf{Decoder-adapted} & \textbf{Both} & \textbf{5.6} & \textbf{3.6} & \textbf{$+2.0$ [$+0.7$, $+3.4$]} & \textbf{0.007} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The strongest significant result occurred in the pretrained SAE's
+combined-direction intervention, which increased the flip rate from 3.7\%
+under random edits to 6.2\% under targeted edits, a difference of 2.5
+percentage points (adjusted $p=0.004$). The custom $L_1$ SAE did not produce a
+significant result after correction; its largest effect was 1.8 points
+($p=0.051$). Figure~\ref{fig:results-causal} shows all nine effects and
+intervals.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{causal_effects_final}
+    \caption{Targeted-minus-random changes in decision-flip rate for the nine
+    prespecified causal tests. Error bars are paired 95\% confidence intervals;
+    orange markers identify the four comparisons that survived Holm correction.
+    Effects were positive but small and depended on the SAE representation and
+    intervention direction.}
+    \label{fig:results-causal}
+\end{figure}
+
+Most SAE-induced flips were switches between the two candidate answers. Raw
+activation edits produced larger steering effects but greater output
+disruption; the raw suppression intervention left 10.1\% of responses outside
+both candidates. In an exploratory post hoc analysis, three of nine
+comparisons were significant on MuSiQue episodes, while none survived
+correction on synthetic questions. The effects were also concentrated among
+episodes where the Solver's original prediction was less confident.
+
+Overall, the results show that selected SAE features can influence feedback
+uptake under controlled interventions, although the effects were small and
+conditional. Raw activations remained stronger for prediction and steering,
+while SAE features provided sparser intervention directions that generally
+produced less disruption. The findings do not establish that these features
+form a distinct mechanism of feedback adoption.
 
 \section{Discussion}\label{sec:discussion}
 
@@ -497,6 +707,7 @@ TODO ISRAEL
 %%=====================================================================%%
 %% Appendices (delete the environment if none are needed)
 %%=====================================================================%%
+\clearpage
 \begin{appendices}
 
 \section{Pipeline and dataset visuals}\label{secA1}
@@ -526,6 +737,58 @@ provenance fields used by downstream analyses.}
 \end{figure}
 
 \clearpage
+\section{Supplementary Results}
+\label{sec:results-appendix}
+
+The following displays contain secondary diagnostics and exploratory analyses
+that support the compact main Results section.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{candidate_order_final}
+    \caption{Adoption rate among binary episodes by dataset source and
+    candidate presentation order, using the final Claude-labeled mixed
+    collection. Points show rates and bars show 95\% Wilson intervals. The
+    Critic-first order increases Adoption on MuSiQue but decreases it on the
+    synthetic questions. This figure is generated from the final order table,
+    not the earlier MuSiQue-only pilot.}
+    \label{fig:appendix-candidate-order}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{sae_selection_rationale}
+    \caption{Custom SAE reconstruction--sparsity tradeoffs used to select the
+    downstream representation.}
+    \label{fig:appendix-sae-selection}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{feature_selection_causal_proxy_effects}
+    \caption{Offline feature-ablation effects on the predictive readout. These
+    are probe-level effects and do not by themselves establish changes in
+    generated Solver answers.}
+    \label{fig:appendix-feature-ablation}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{intervention_directional_strata}
+    \caption{Directional intervention outcomes, separated by the Solver's
+    baseline decision. This analysis is supplementary to the pooled
+    prespecified tests.}
+    \label{fig:appendix-directional}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{intervention_out_rate}
+    \caption{Out-response rates under targeted and matched random
+    interventions. The display distinguishes answer switching from responses
+    that fall outside both candidates.}
+\label{fig:appendix-out-rate}
+\end{figure}
 
 
 \begin{algorithm}[H]
