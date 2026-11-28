@@ -1,12 +1,14 @@
-"""Regenerate the final journal Results figures from the verified report values.
+"""Regenerate the final journal Results figures from verified report/run values.
 
-The values below are transcribed from
-``docs/final_report/sections/results.tex`` on ``origin/issue242-final-report``:
-the final Claude-labeled mixed collection and the nine prespecified causal
-tests.  This script intentionally does not use the older pilot
-``candidate_order_adoption`` figure.
+Candidate-order and prediction summaries are transcribed from
+``docs/final_report/sections/results.tex`` on
+``origin/issue242-final-report``.  The causal forest is loaded directly from
+the versioned primary-run CSV passed by --causal-table.  This script
+intentionally does not use the older pilot ``candidate_order_adoption`` figure.
 """
 
+import argparse
+import csv
 from pathlib import Path
 
 import matplotlib
@@ -17,6 +19,15 @@ import numpy as np  # noqa: E402
 
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "journal_paper"
+REPO = OUT.parents[1]
+DEFAULT_CAUSAL_TABLE = (
+    REPO
+    / "results"
+    / "intervention_layer25"
+    / "20261106T000808809026Z-02871d677287"
+    / "merge"
+    / "table_P_primary.csv"
+)
 INK = "#202124"
 MUTED = "#5f6368"
 GRID = "#e5e7eb"
@@ -41,6 +52,9 @@ def finish(ax, *, xlabel: str, xlim=None, xticks=None):
 
 def candidate_order():
     # Final Claude-labeled binary collection; Wilson intervals from the report.
+    # No episode-level source table for this source/order breakdown is present
+    # in the journal branch, so these values remain explicitly pinned to the
+    # final-report table.
     rows = {
         "MuSiQue": {
             "A1 first": (50.6, 49.4, 51.8, 6840),
@@ -79,6 +93,8 @@ def candidate_order():
 
 
 def prediction():
+    # Reported probe metrics; the underlying probe summary is not part of this
+    # journal branch, so these values remain explicitly pinned to the report.
     labels = ["Raw Layer 25", "Custom L1 SAE", "Pretrained SAE",
               "Decoder-adapted SAE", "Text-only baseline",
               "Pre-feedback baseline"]
@@ -100,25 +116,61 @@ def prediction():
                     color=INK)
     ax.set_yticks(y, labels)
     ax.axvline(0.5, color=MUTED, linestyle=(0, (4, 3)), linewidth=1)
-    finish(ax, xlabel="Validation balanced accuracy", xlim=(0.55, 0.88),
-           xticks=[0.6, 0.7, 0.8, 0.85])
+    finish(ax, xlabel="Validation balanced accuracy", xlim=(0.45, 0.88),
+           xticks=[0.5, 0.6, 0.7, 0.8, 0.85])
     fig.tight_layout()
     fig.savefig(OUT / "prediction_performance.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
-def causal():
-    rows = [
-        ("L1", "decrease", 1.8, 0.4, 3.3, 0.051),
-        ("L1", "increase", 0.0, -1.3, 1.3, 0.999),
-        ("L1", "both", -0.1, -1.7, 1.4, 0.999),
-        ("Pretrained", "decrease", 1.7, 0.4, 2.9, 0.037),
-        ("Pretrained", "increase", 1.2, 0.2, 2.1, 0.051),
-        ("Pretrained", "both", 2.5, 1.1, 3.9, 0.004),
-        ("Decoder-adapted", "decrease", 1.6, 0.4, 2.9, 0.039),
-        ("Decoder-adapted", "increase", 1.1, 0.0, 2.3, 0.092),
-        ("Decoder-adapted", "both", 2.0, 0.7, 3.4, 0.007),
-    ]
+def load_causal_rows(source: Path):
+    """Load and validate the nine prespecified comparisons from the run CSV."""
+    if not source.is_file():
+        raise FileNotFoundError(
+            f"Causal source table not found: {source}. "
+            "Refusing to generate a figure from stale copied values."
+        )
+
+    representation_names = {
+        "L1 SAE": "L1",
+        "Pretrained SAE": "Pretrained",
+        "Fine-tuned decoder": "Decoder-adapted",
+    }
+    rows = []
+    with source.open(newline="") as handle:
+        for raw in csv.DictReader(handle):
+            if raw["Representation"] not in representation_names:
+                raise ValueError(f"Unexpected representation in {source}: {raw}")
+            interval = raw["Δ (pp) [95% CI]"].replace("+", "")
+            delta_text, ci_text = interval.split(" [")
+            low_text, high_text = ci_text.rstrip("]").split(", ")
+            rows.append(
+                (
+                    representation_names[raw["Representation"]],
+                    raw["Arm"],
+                    float(delta_text),
+                    float(low_text),
+                    float(high_text),
+                    float(raw["p (Holm)"]),
+                )
+            )
+
+    if len(rows) != 9:
+        raise ValueError(f"Expected 9 causal rows in {source}, found {len(rows)}")
+    if {row[0] for row in rows} != {"L1", "Pretrained", "Decoder-adapted"}:
+        raise ValueError(f"Causal source is missing an SAE family: {source}")
+    if any(float(raw_n) != 983 for raw_n in _read_column(source, "N")):
+        raise ValueError(f"Causal source has a non-983 analysis count: {source}")
+    return rows
+
+
+def _read_column(source: Path, column: str):
+    with source.open(newline="") as handle:
+        return [row[column] for row in csv.DictReader(handle)]
+
+
+def causal(source: Path):
+    rows = load_causal_rows(source)
     y = np.arange(len(rows))[::-1]
     fig, ax = plt.subplots(figsize=(7.0, 4.4))
     for yi, (sae, arm, delta, low, high, p) in zip(y, rows):
@@ -149,8 +201,20 @@ def causal():
     plt.close(fig)
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--causal-table",
+        type=Path,
+        default=DEFAULT_CAUSAL_TABLE,
+        help="Versioned CSV containing the nine primary intervention comparisons.",
+    )
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     candidate_order()
     prediction()
-    causal()
+    causal(args.causal_table)
+
+
+if __name__ == "__main__":
+    main()
