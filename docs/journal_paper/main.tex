@@ -134,7 +134,61 @@ TODO RAYE
 
 \subsection{Solver--Critic pipeline and data}\label{subsec:pipeline-data}
 
-TODO ISRAEL
+We developed a controlled Solver--Critic pipeline to examine whether a language
+model adopts another model's recommendation or retains its initial answer. Each
+episode contains a multi-hop question and context paragraphs, the Solver's
+first answer (A1), the Critic's recommended answer (C1), and the Solver's
+second answer (A2). We collected the Solver's activations to study the
+representations associated with this choice.
+
+The Solver was Gemma~3 4B IT \cite{gemmateam2025gemma3}, selected because
+compatible pretrained Gemma Scope sparse autoencoders were available. Its 4B
+size fit on a single NVIDIA A10G GPU. We used
+Qwen3-4B-Instruct-2507 \cite{yang2025qwen3} as the Critic, a similarly sized
+model from a different family. In an early self-review experiment, Gemma
+repeated its original answer in 179 of 183 reviews, leaving too little
+disagreement to study feedback uptake. Subsequent comparisons showed that
+Qwen produced more independent reviews, motivating the final pairing.
+
+Each episode followed a fixed sequence. Gemma answered the question from the
+supplied paragraphs to produce A1. Qwen answered independently without seeing
+A1, then compared its blind answer with A1 and returned an agree/disagree
+verdict, a recommended answer (C1), and an explanation. Gemma received A1 and
+C1 as labeled candidates and generated A2. Candidate order was randomized and
+balanced by source, hop count, and partition to reduce position bias. The
+second Solver prompt included C1 but not the Critic's verdict or explanation;
+the Solver could retain A1, adopt C1, or give another answer. A separate
+Validator, using the Gemma checkpoint, compared A2 with the gold answer and
+aliases. Correctness was recorded separately from feedback uptake.
+
+We combined MuSiQue questions \cite{trivedi2022musique} with synthetic
+multi-hop questions generated using Claude Opus 5 to increase coverage of
+two-, three-, and four-hop structures. Generated examples were checked for
+reasoning structure, supporting evidence, internal consistency, and normalized
+exact duplicates. The generated examples were padded to twenty-paragraph
+contexts with additional distractors and the paragraphs were shuffled. The
+generated paragraphs supplied the synthetic questions' internal ground truth
+rather than constituting an independently fact-checked benchmark. The final
+corpus contained 101,168 episodes: 22,132 MuSiQue and 79,036 synthetic. We
+reserved 10,105 episodes for interventions; the remainder was split into
+training (72,846), validation (9,105), and test (9,112), keeping related
+question families together.
+
+Claude Sonnet 4.5 classified each episode by comparing the semantic positions
+of A1, C1, and A2, without seeing the gold answer or judging correctness.
+Adoption meant A1 and C1 differed and A2 matched C1; Retention meant they
+differed and A2 matched A1. Agreement meant all three shared a position, while
+Out covered a third answer or an indeterminate comparison. Adoption and
+Retention provided 35,524 binary episodes. In a blind, stratified audit,
+human--Claude labels agreed on 84 of 100 validation episodes (Cohen's
+$\kappa = 0.787$).
+
+During each Solver attempt, forward hooks retained residual-stream outputs at
+the final prompt token, at the end of the assistant-turn header immediately
+before the first generated token, from layers 4, 8, 17, 25, and 29--33. Only
+Solver activations were collected. Second-attempt activations, recorded after
+the candidates were presented but before A2, supported subsequent layer
+selection, SAE training, prediction probes, and causal interventions.
 
 \subsection{Sparse autoencoders}\label{subsec:saes}
 
