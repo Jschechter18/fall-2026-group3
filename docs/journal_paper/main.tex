@@ -842,13 +842,13 @@ establish.
 The Adoption-versus-Retention decision could be read from the Solver's Layer~25
 activation after the candidates were presented (0.843 balanced accuracy), but
 much less well from the activation before feedback (0.597) or from text features
-alone (0.623). Most of the predictive signal therefore formed while the Solver
-processed the two candidates; it was not mainly a fixed disposition of the
+alone (0.623). Most of the predictive signal therefore formed after the Solver's
+first answer and the Critic's candidate; it was not mainly a fixed disposition of the
 Solver or a surface property of the prompt. Every SAE representation lost part of this
 signal. The $L_1$ SAE, trained on interaction activations, kept more of it than
 the pretrained dictionary (0.773 versus 0.706), but neither matched raw
 activations. This ordering agrees with evaluations in which SAE features did
-not outperform dense baselines for probing \cite{kantamneni2025useful,karvonen2025saebench}:
+not outperform dense baselines for probing \cite{kantamneni2025useful}:
 in our setting, a task-specific dictionary narrowed the gap without closing it.
 
 Prediction also overstated causal relevance. Removing the ten highest-ranked
@@ -856,7 +856,7 @@ $L_1$ features reduced probe-predicted acceptance by 40.4 percentage points, yet
 editing selected $L_1$ features during generation changed the Solver's decision
 by at most 1.8 points more than random edits, and no $L_1$ test survived
 correction. A probe can rely on information that the model does not use to
-produce the behavior \cite{alain2016probes,hewitt2019control}, so ablating a
+produce the behavior \cite{hewitt2019control}, so ablating a
 readout offline does not substitute for intervening on generation. This gap is
 the reason we treated feature selection as hypothesis generation and reserved a
 separate partition for causal tests.
@@ -898,13 +898,14 @@ pipeline has no content-independent representation at all.
 Raw-activation edits of the same norm moved the decision further than SAE edits
 ($+4.0$, $+1.7$, and $+4.1$ points against random for the decrease, increase,
 and both arms), but the raw suppression edit left 10.1\% of answers outside
-both candidates. SAE-induced flips, by contrast, were mostly fluent switches
-from one candidate to the other. The SAEs did not provide stronger control;
+both candidates. Targeted SAE edits, by contrast, left at most 3.9\% of
+answers outside both candidates in any arm. The SAEs did not provide stronger control;
 they provided more selective control, changing the decision while disrupting
 the response less often. This is a narrower claim than that SAEs are useful for
-steering, and it is consistent with comparisons in which simple dense methods
-match or exceed SAE steering in effect size
-\cite{wu2025axbench,turner2023activation,panickssery2023caa}. Whether the
+steering, and it is consistent with AxBench \cite{wu2025axbench}, where simple
+dense steering methods such as activation addition
+\cite{turner2023activation,panickssery2023caa} matched or exceeded SAE steering
+in effect size. Whether the
 selectivity is worth the smaller effect depends on the purpose. An audit that
 needs to change one decision while leaving the rest of the response intact may
 prefer it; an attempt to shift behavior reliably would not.
@@ -998,9 +999,10 @@ We tested whether SAE features can explain and causally influence whether a
 language model adopts or retains another model's feedback. They did so only in
 part. Raw activations predicted the decision better than any SAE, and the
 $L_1$ features, the most describable, gave no causal advantage. Editing the
-pretrained SAE's features changed the decision more often than equal-size
+pretrained SAEs' features changed the decision more often than equal-size
 random edits in four of nine tests, but by small margins, and those features
-mostly tracked the Critic's answer type rather than deference. Compared with
+mostly tracked the Critic's answer type and candidate order rather than
+deference. Compared with
 raw-activation edits, SAE edits had smaller effects but disrupted generation
 less. SAEs therefore offered selective intervention targets, not a readable
 mechanism of feedback uptake. Testing prediction, interpretation, and causal
