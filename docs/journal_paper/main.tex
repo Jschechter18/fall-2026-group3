@@ -474,6 +474,9 @@ for synthetic questions, where Agreement was more common. However, the larger
 synthetic collection still contributed approximately 61\% of the binary
 examples.
 
+The complete source-by-label counts are reported in
+Table~\ref{tab:results-label-distribution}.
+
 \begin{table}[htbp]
     \centering
     \caption{Behavioral label distribution across the final collection.}
@@ -490,7 +493,7 @@ examples.
         Out & 179 & 225 & 404 \\
         \rowcolor{gray!10} Technical exclusions & 1 & 41 & 42 \\
         \midrule
-        \rowcolor{gray!10} Total & 22,132 & 79,036 & 101,168 \\
+        Total & 22,132 & 79,036 & 101,168 \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -512,6 +515,9 @@ pretrained Gemma Scope SAE, and a decoder-adapted version of the pretrained
 SAE. The custom $L_1$ SAE explained 89.15\% of test activation variance and
 used 50.76 active features per example. The pretrained variants were evaluated
 on validation activations in their native units.
+
+These reconstruction and sparsity results are summarized in
+Table~\ref{tab:results-sae-reconstruction}.
 
 \begin{table}[htbp]
     \centering
@@ -546,7 +552,8 @@ this to 79.35\%, while preserving the encoder and its feature activations.
 The improvement therefore reflected better reconstruction rather than changes
 in feature identity. The final downstream experiments used the custom $L_1$
 SAE and pretrained variants. TopK was retained only as a supplementary
-reconstruction diagnostic, not as a downstream representation.
+reconstruction diagnostic, not as a downstream representation; its test-split
+values are reported in Table~\ref{tab:appendix-topk}.
 
 \subsection{Predicting feedback adoption and retention}
 
@@ -557,6 +564,8 @@ CI: 0.830--0.856). The custom $L_1$ SAE reached 0.773 (95\% CI:
 0.758--0.787), while both the pretrained and decoder-adapted SAEs achieved
 0.706 (95\% CI: 0.690--0.722). All exceeded the text-only baseline of 0.623
 and the pre-feedback activation baseline of 0.597.
+The corresponding performance comparison is shown in
+Figure~\ref{fig:results-prediction}.
 
 \begin{figure}[htbp]
     \centering
@@ -611,6 +620,8 @@ to 20\% of the original activation norm. Across nine prespecified comparisons,
 four targeted interventions produced significantly more decision flips than
 random controls after Holm correction. All four significant effects came from
 the pretrained SAE family.
+The complete set of nine prespecified comparisons is reported in
+Table~\ref{tab:results-causal}.
 
 \begin{table}[htbp]
     \centering
@@ -662,9 +673,14 @@ intervals.
 \end{figure}
 
 Most SAE-induced flips were switches between the two candidate answers. Raw
-activation edits produced larger steering effects but greater output
-disruption; the raw suppression intervention left 10.1\% of responses outside
-both candidates (see Figure~\ref{fig:appendix-out-rate}). In an exploratory post hoc analysis, three of nine
+activation edits produced larger targeted-minus-random effects of +4.0, +1.7,
+and +4.1 percentage points for the decrease, increase, and both arms,
+respectively, but also caused greater output disruption; the raw suppression
+intervention left 10.1\% of responses outside both candidates (see
+Figure~\ref{fig:appendix-out-rate}). The supplementary directional analysis
+showed stronger effects when pushing the Solver away from Adoption than toward
+it: +1.7 versus +0.9 percentage points averaged across the nine SAE rows
+(Figure~\ref{fig:appendix-directional}). In an exploratory post hoc analysis, three of nine
 comparisons were significant on MuSiQue episodes, while none survived
 correction on synthetic questions. The effects were also concentrated among
 episodes where the Solver's original prediction was less confident.
@@ -718,10 +734,12 @@ participate were therefore not applicable.
 \item \textbf{Consent for publication:} Not applicable. The study reports
 computational experiments and annotations of model-generated outputs rather
 than identifiable participant information.
-\item \textbf{Data availability:} The project repository contains the
-publicly available MuSiQue inputs, synthetic-data generation and labeling
-protocols, derived labels, experiment summaries, statistical results, figures,
-and reproducibility instructions:
+\item \textbf{Data availability:} The study uses the publicly available
+MuSiQue benchmark, loaded from Hugging Face at a pinned revision; the original
+MuSiQue files are not stored in this repository. The project repository
+contains the synthetic-data generation and labeling protocols, derived labels,
+experiment summaries, statistical results, figures, and reproducibility
+instructions:
 \url{https://github.com/Jschechter18/fall-2026-group3}. The final collection
 contains 101,168 Solver--Critic episodes, including 35,524 episodes eligible
 for the binary Adoption-versus-Retention task. Complete generated interaction
