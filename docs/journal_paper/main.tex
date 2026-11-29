@@ -994,7 +994,22 @@ specific to this setting.
 
 \section{Conclusion}\label{sec:conclusion}
 
-TODO JOSH
+We tested whether SAE features can explain and causally influence whether a
+language model adopts or retains another model's feedback. They did so only in
+part. Raw activations predicted the decision better than any SAE, and the
+$L_1$ features, the most describable, gave no causal advantage. Editing the
+pretrained SAE's features changed the decision more often than equal-size
+random edits in four of nine tests, but by small margins, and those features
+mostly tracked the Critic's answer type rather than deference. Compared with
+raw-activation edits, SAE edits had smaller effects but disrupted generation
+less. SAEs therefore offered selective intervention targets, not a readable
+mechanism of feedback uptake. Testing prediction, interpretation, and causal
+effect separately, each against matched controls, exposed these gaps, and we
+recommend this practice for interpretability claims about multi-agent
+behavior. Future work should select features by their effect on
+the output, hold the Critic's answer type fixed while varying whether
+deference is warranted, and extend the analysis across layers and model
+scales.
 
 %%=====================================================================%%
 %% Back matter
