@@ -182,51 +182,44 @@
 ## Date: Week 12 - 11 10 2026
 
 - Topics of discussion
-  - Item1
-  - Item2
-  - Item3
+  - Sparks of Weight Space
+  - Showed results of causality experiment
+  - Discussed timeline
 
 - Action Items:
 
-* [ ] Action Item 1
-* [ ] Action Item 2
-* [ ] Action Item 3
-* [ ] Action Item 4
-* [ ] Action Item 5
+* [ ] Try sparks of weight space idea
+* [ ] Clean repo and further analysis
+* [ ] Pick paper
 
 ---
 
-## Date: Week 13 - Month Day Year
+## Date: Week 13 - 11 17 2026
 
 - Topics of discussion
-  - Item1
-  - Item2
-  - Item3
+  - Showed final report
+  - Getting things finalized for code freeze and for journal paper
+  - Discussed Neural Computing and Applications as our target journal
 
 - Action Items:
 
-* [ ] Action Item 1
-* [ ] Action Item 2
-* [ ] Action Item 3
-* [ ] Action Item 4
-* [ ] Action Item 5
+* [ ] Finalize the final report
+* [ ] Work on journal paper and get ready BEFORE next class for revisions
+* [ ] Start considering a poster
+* [ ] Will need to have a 1 minute video to submit to blackboard
+* [ ] Create a slide deck for final presentation (after the journal paper is done)
 
 ---
 
-## Date: Week 14 - Month Day Year
+## Date: Week 14 - 11 24 2026
 
 - Topics of discussion
-  - Item1
-  - Item2
-  - Item3
+  - Off for thanksgiving break
 
 - Action Items:
 
-* [ ] Action Item 1
-* [ ] Action Item 2
-* [ ] Action Item 3
-* [ ] Action Item 4
-* [ ] Action Item 5
+* [ ] Worked on journal paper
+* [ ] Started draft of poster
 
 ---
 
