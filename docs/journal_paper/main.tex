@@ -492,7 +492,86 @@ A label-shuffle control task \cite{hewitt2019control} was implemented but not ex
 
 \subsection{Causal interventions}\label{subsec:interventions}
 
-TODO RAYE
+The prediction probes identify features associated with feedback uptake, but do not establish whether modifying these features changes the Solver's decision. To investigate their causal relevance, we compared the effects of interventions constructed from the selected features with those constructed from matched random features.
+
+In preliminary experiments, interventions that zeroed or clamped SAE latents produced substantially larger changes to the residual stream when applied to targeted features than when applied to random features. For the custom $L_1$ SAE, this discrepancy was largely attributable to a single always-active latent that dominated the targeted feature set. Consequently, differences in behavioral effects could not be attributed to feature selection independently of intervention magnitude. The final intervention design addresses this confound by constructing edits from unit-normalized feature directions and fixing the norm of each edit relative to that of the original activation.
+
+\paragraph{Intervention site.} All interventions were performed on the Solver's Layer 25 residual stream at the final prompt token of attempt 2, corresponding to the activation position used during probing. A forward hook replaced the original activation $\mathbf{x}$ with
+\[
+\mathbf{x}' = \mathbf{x} + \boldsymbol{\Delta},
+\]
+where $\boldsymbol{\Delta}$ is the intervention vector. No other token position or decoding step was edited directly; the edit reached the generated tokens only through attention to the edited position. Generation was performed greedily with a maximum of 64 new tokens, consistent with the original data collection procedure. The causal effects measured in these experiments are therefore specific to the selected layer and token position.
+
+\paragraph{Intervention directions.} For an SAE latent $i$, its intervention direction was defined as the unit-normalized contribution of that latent to the decoder output:
+\[
+\mathbf{d}_i =
+\frac{\operatorname{dec}(\mathbf{e}_i)-\operatorname{dec}(\mathbf{0})}
+{\|\operatorname{dec}(\mathbf{e}_i)-\operatorname{dec}(\mathbf{0})\|_2},
+\]
+where $\mathbf{e}_i$ is the unit basis vector corresponding to latent $i$. Subtracting the decoder output at zero removes the decoder bias and isolates the contribution of the individual latent. For interventions on raw activations, the direction of dimension $i$ was the basis vector $\mathbf{e}_i$ multiplied by the sign of its probe coefficient toward its set's label, so that a positive step always strengthened that label.
+
+For a feature set $S$, the combined intervention direction was obtained by summing its constituent directions and normalizing the resulting vector:
+\[
+\mathbf{u}_S =
+\frac{\sum_{i\in S}\mathbf{d}_i}
+{\left\|\sum_{i\in S}\mathbf{d}_i\right\|_2}.
+\]
+
+Interventions were constructed relative to the Solver's stored decision for each episode. Let $\mathbf{u}_{\mathrm{away}}$ denote the direction associated with the stored decision and $\mathbf{u}_{\mathrm{toward}}$ denote the direction associated with the opposite decision. We evaluated three intervention arms:
+\[
+\begin{aligned}
+\text{INCREASE:}\quad
+\boldsymbol{\Delta}
+&= r\|\mathbf{x}\|_2\mathbf{u}_{\mathrm{toward}},\\
+\text{DECREASE:}\quad
+\boldsymbol{\Delta}
+&= -r\|\mathbf{x}\|_2\mathbf{u}_{\mathrm{away}},\\
+\text{BOTH:}\quad
+\boldsymbol{\Delta}
+&= r\|\mathbf{x}\|_2
+\frac{\mathbf{u}_{\mathrm{toward}}-\mathbf{u}_{\mathrm{away}}}
+{\|\mathbf{u}_{\mathrm{toward}}-\mathbf{u}_{\mathrm{away}}\|_2}.
+\end{aligned}
+\]
+
+The INCREASE arm strengthens the direction associated with the opposite decision, while the DECREASE arm weakens the direction associated with the original decision. The BOTH arm combines these directions into a single intervention. Normalizing the combined direction ensures that the BOTH arm does not introduce a larger perturbation than either of the individual arms.
+
+Under this formulation, all interventions have an $L_2$ norm of $r\|\mathbf{x}\|_2$, regardless of the feature set or intervention arm. Edits are added directly to the original residual-stream activation rather than to its SAE reconstruction, preventing reconstruction error from contributing to the effects measured under the edit conditions.
+
+\paragraph{Random-feature controls.} Random interventions were constructed using the same procedure as targeted interventions, with feature sets matched on firing frequency for SAE latents and standard deviation for raw-activation dimensions, as described in Section~\ref{subsec:probes}. Each episode was assigned three distinct random feature sets from a fixed pool of 100, chosen using a hash of the experimental seed and question identifier. Within each episode and intervention arm, the targeted and random edits consequently differed in direction but not in magnitude.
+
+\paragraph{Selection of intervention magnitude.} Preliminary experiments showed that the magnitude required to change the probe's prediction was orders of magnitude smaller than that required to change the Solver's generated response. Probe sensitivity was therefore not used to determine the intervention magnitude.
+
+Instead, we evaluated
+\[
+r\in\{0.02,0.05,0.10,0.20,0.30,0.50\}
+\]
+on a pilot set of 50 episodes drawn from the intervention partition and excluded from the subsequent study cohort, using the three primary SAEs described below. The selection criterion was the smallest value of $r$ for which the confidence interval of the targeted-minus-random flip rate excluded zero for at least one SAE, while the proportions of out-of-candidate and degenerate responses each remained below 5\%. Only $r=0.20$ satisfied these criteria and was used for the remaining experiments.
+
+\paragraph{Experimental conditions.} The study cohort consisted of 1,000 episodes from the intervention partition. Before any edits were applied, an unedited replay reproduced the stored second answer of all 1,000 episodes exactly. Each episode was regenerated under 65 conditions. These consisted of one unedited baseline replay, four reconstruction-only conditions, and 60 intervention conditions. The reconstruction-only conditions replaced the original activation with its corresponding SAE reconstruction without introducing an additional edit. These conditions allowed us to assess the extent to which reconstruction alone affected feedback uptake.
+
+The intervention conditions comprised five representations, three intervention arms, and four feature sets per arm (one targeted and three random). The custom $L_1$ SAE, pretrained Gemma Scope SAE, and decoder-adapted SAE constituted the primary representations of interest. Interventions on raw activations served as a control for assessing whether the SAE representations offered an advantage over directions obtained directly from the residual stream. Interventions using a fully fine-tuned SAE, whose encoder and decoder were both adapted and which therefore had its own feature sets, were treated as exploratory.
+
+\paragraph{Behavioral evaluation.} Regenerated responses were labeled using the same LLM judge (Claude Sonnet 4.5) and judging prompt used during data collection, with the prompt verified by hash. The judge was not told the intervention condition, that the response came from an intervention, or the episode's stored label.
+
+An intervention was considered to have flipped the Solver's decision if an episode originally labeled Adoption was subsequently labeled Retention, or vice versa. Responses labeled Agreement or Out were not counted as flips. The proportion of Out responses, which correspond to answers matching neither candidate, was reported separately to distinguish changes in feedback uptake from interventions that disrupted generation. Episodes for which labeling failed after one retry were excluded from all conditions to preserve the paired experimental design; this removed 17 episodes, leaving 983 for analysis.
+
+\paragraph{Statistical analysis.} For each representation and intervention arm, we measured the difference between the targeted flip rate and the mean flip rate across the three matched random interventions. Let $F_q^{\mathrm{targeted}}$ indicate whether the targeted intervention flipped the decision for episode $q$, and let $F_{q,k}^{\mathrm{random}}$ indicate whether its $k$th random intervention produced a flip. The estimated effect was calculated as
+\[
+\widehat{\delta} =
+\frac{1}{n}\sum_{q=1}^{n}
+\left(
+F_q^{\mathrm{targeted}}-
+\frac{1}{3}\sum_{k=1}^{3}F_{q,k}^{\mathrm{random}}
+\right),
+\]
+where $F\in\{0,1\}$ and $n$ is the number of analyzed episodes.
+
+Effects are reported in percentage points, with 95\% percentile bootstrap confidence intervals obtained from 10,000 episode-level resamples. Statistical significance was assessed using a paired sign-flip permutation test with 10,000 permutations.
+
+The primary family of hypotheses was specified before running the study cohort and consisted of nine one-sided tests, corresponding to the three primary SAEs and three intervention arms, with both decision directions pooled. Each test evaluated whether targeted interventions produced a greater flip rate than matched random interventions. The Holm procedure \cite{holm1979simple} was used to correct for multiple comparisons at $\alpha=0.05$. The primary hypothesis was considered supported if at least one of the nine comparisons remained significant following correction.
+
+Secondary comparisons were two-sided and Holm-corrected within separate prespecified families: effects by decision direction (within each representation), differences between SAEs (the three prespecified pairs across the three arms), and differences between intervention arms (within each representation). Analyses involving raw activations, the fully fine-tuned SAE, LLM-guided decoder edits, data source, and confidence strata were treated as exploratory.
 
 \section{Results}\label{sec:results}
 
