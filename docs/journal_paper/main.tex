@@ -775,6 +775,21 @@ significant result after correction; its largest effect was 1.8 points
 ($p=0.051$). Figure~\ref{fig:results-causal} shows all nine effects and
 intervals.
 
+The tests above compare each SAE's targeted edits with its own random
+control. A significant effect for one SAE and a nonsignificant effect for
+another does not by itself show that the two differ, so we also compared the
+SAE families directly. Nine prespecified two-sided contrasts tested whether
+one SAE's targeted-minus-random effect differed from another's ($L_1$ versus
+pretrained, decoder-adapted versus pretrained, and $L_1$ versus
+decoder-adapted, for each arm), with Holm correction applied across these nine
+as a separate family. None of these between-SAE contrasts survived
+correction. The largest difference was in the combined-direction arm, where
+the $L_1$ effect was 2.6 points smaller than the pretrained effect (95\% CI:
+$-4.4$ to $-0.8$; adjusted $p=0.059$). The point estimates for the
+decoder-adapted and frozen pretrained SAEs differed by at most 0.4 points in
+any arm. These tests therefore do not establish that one SAE family's features
+were more causally effective than another's.
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{causal_effects_final}
@@ -810,7 +825,172 @@ form a distinct mechanism of feedback adoption.
 
 \section{Discussion}\label{sec:discussion}
 
-TODO JOSH
+We asked whether SAEs can identify human-interpretable features that explain
+and causally influence whether the Solver adopts or retains feedback. The three
+criteria we tested, prediction, interpretation, and causal effect, did not
+converge on the same features. Raw activations predicted the decision best, the
+$L_1$ features were the easiest to describe, and only the pretrained encoder
+family produced causal effects that survived correction. No single SAE
+representation met all three criteria, and the features with causal effects
+mostly tracked what the Critic proposed rather than whether the Solver deferred
+to it. We discuss each criterion in turn, then what the results imply for
+studying feedback uptake in multi-agent systems, and finally what they do not
+establish.
+
+\subsection{Decision information was present but not concentrated in SAE features}
+
+The Adoption-versus-Retention decision could be read from the Solver's Layer~25
+activation after the candidates were presented (0.843 balanced accuracy), but
+much less well from the activation before feedback (0.597) or from text features
+alone (0.623). Most of the predictive signal therefore formed while the Solver
+processed the two candidates; it was not mainly a fixed disposition of the
+Solver or a surface property of the prompt. Every SAE representation lost part of this
+signal. The $L_1$ SAE, trained on interaction activations, kept more of it than
+the pretrained dictionary (0.773 versus 0.706), but neither matched raw
+activations. This ordering agrees with evaluations in which SAE features did
+not outperform dense baselines for probing \cite{kantamneni2025useful,karvonen2025saebench}:
+in our setting, a task-specific dictionary narrowed the gap without closing it.
+
+Prediction also overstated causal relevance. Removing the ten highest-ranked
+$L_1$ features reduced probe-predicted acceptance by 40.4 percentage points, yet
+editing selected $L_1$ features during generation changed the Solver's decision
+by at most 1.8 points more than random edits, and no $L_1$ test survived
+correction. A probe can rely on information that the model does not use to
+produce the behavior \cite{alain2016probes,hewitt2019control}, so ablating a
+readout offline does not substitute for intervening on generation. This gap is
+the reason we treated feature selection as hypothesis generation and reserved a
+separate partition for causal tests.
+
+\subsection{Describability did not bring a causal advantage}
+
+The $L_1$ features had more coherent activation patterns than the pretrained
+features (median description correlation 0.77 versus 0.38), but this advantage
+did not carry over to causal effect: none of the $L_1$ tests survived
+correction, while the harder-to-describe pretrained features produced all four
+surviving effects. Because no between-SAE contrast survived correction, this
+pattern shows that the more describable features were not more causally
+effective, not that they were less so. In this setting, how easily a feature
+could be described was not evidence that it mattered for the decision.
+
+In both families, the selected features mostly tracked properties of the
+input, such as the Critic answering with a date or reporting insufficient
+evidence, which can correlate with the decision across episodes without
+controlling it within an episode. \citet{arad2025steering} distinguish SAE
+features that respond to the input from features that shape the output, and
+find that only the latter steer well. Selecting features by their association
+with a label, as we did, is likely to favor input features in any dictionary,
+which may help explain why the causal effects of all three SAEs were small.
+
+The content of the selected features points the same way. Adoption was the
+strongest measured property for only 2 of the 40 distinct features; most
+tracked the Critic's answer type or the order of the candidates. The decision
+does depend on these factors, as the candidate-order effects show, so features
+that encode them are legitimately predictive. They are not, however, a
+representation of deference. If a general disposition to defer exists at
+Layer~25, it may be distributed across many features or absorbed into
+content-specific ones \cite{elhage2022superposition,chanin2024absorption},
+which would make it hard for any sparse dictionary to isolate. Our data cannot
+distinguish this possibility from a simpler one: that feedback uptake in this
+pipeline has no content-independent representation at all.
+
+\subsection{Sparse edits traded effect size for specificity}
+
+Raw-activation edits of the same norm moved the decision further than SAE edits
+($+4.0$, $+1.7$, and $+4.1$ points against random for the decrease, increase,
+and both arms), but the raw suppression edit left 10.1\% of answers outside
+both candidates. SAE-induced flips, by contrast, were mostly fluent switches
+from one candidate to the other. The SAEs did not provide stronger control;
+they provided more selective control, changing the decision while disrupting
+the response less often. This is a narrower claim than that SAEs are useful for
+steering, and it is consistent with comparisons in which simple dense methods
+match or exceed SAE steering in effect size
+\cite{wu2025axbench,turner2023activation,panickssery2023caa}. Whether the
+selectivity is worth the smaller effect depends on the purpose. An audit that
+needs to change one decision while leaving the rest of the response intact may
+prefer it; an attempt to shift behavior reliably would not.
+
+Decoder adaptation raised the pretrained SAE's variance explained from 22.46\%
+to 79.35\%, yet the estimated causal effects of the frozen and decoder-adapted
+variants differed by at most 0.4 points in any arm. Because the two variants
+share an encoder, they selected and activated the same features:
+reconstruction quality changed, but feature identity did not. This suggests that the causal effect depended more on which
+features were chosen than on how faithfully the SAE reconstructed the
+activation, and that reconstruction metrics should not be read as a proxy for
+causal usefulness.
+
+\subsection{The causal effects were conditional}
+
+The causal effects were small and unevenly distributed. They were concentrated
+in MuSiQue episodes and in episodes where the Solver's original prediction was
+less confident, and pushing the Solver away from Adoption worked better than
+pushing it toward Adoption. Candidate order also shifted Adoption in opposite
+directions on the two data sources. Together, these patterns suggest that an
+edit of 20\% of the activation norm at one layer acts as a nudge near the
+decision boundary rather than as a switch, and that how feedback uptake is
+represented may differ between data sources that differ in difficulty and
+reasoning structure. Work on knowledge conflicts has similarly found that a
+model's receptiveness to external evidence depends on how that evidence is
+presented and on what the model already holds \cite{xie2024chameleon}. Because
+the subgroup analyses were post hoc, these patterns are hypotheses for a design
+that tests them directly, not findings.
+
+\subsection{Implications for multi-agent systems}
+
+A model that revises its answers in response to another model can propagate the
+other model's errors or resist its corrections
+\cite{huang2024selfcorrect,kamoi2024selfcorrection,sharma2024sycophancy}. Our
+results suggest a division of labor for studying this behavior from the inside.
+Probes on raw activations are the better monitor: they predicted the decision
+most accurately and need no dictionary. SAE features are more useful as
+candidate intervention targets, provided they are tested against matched random
+edits. In every primary arm, random edits of the same size produced at least
+60\% as many flips as targeted edits, so without that control most of the
+effect of a targeted edit would have been credited to the selected features.
+This agrees with sanity checks showing that SAE features often fail to beat
+random baselines \cite{korznikov2026sanity}. In this setting, neither tool
+produced a readable account of why the Solver deferred.
+
+\subsection{Limitations}
+
+The study used one Solver--Critic pair at the 4B scale, one layer, and one token
+position: the final prompt token before the second response, under greedy
+decoding. Features at other layers or positions, or in larger models, may
+behave differently. Layer~25 was chosen because it predicted best, a criterion
+that favors predictive rather than causal features.
+
+The behavioral labels came from an LLM judge, which also labeled the
+intervention outcomes. Agreement with the blind human audit was substantial
+($\kappa=0.787$) but imperfect. In the audit, 6 of the 50 episodes that Claude
+labeled Adoption or Retention were labeled Agreement by the human annotator.
+Label noise of this kind lowers the ceiling for both probes and interventions.
+About 61\% of the binary examples came from synthetic questions generated by
+Claude Opus~5, whose ground truth was internal to the generated paragraphs, and
+data source was confounded with difficulty, reasoning structure, and the
+direction of the candidate-order effect.
+
+The causal tests had limited power. Flip rates under random edits ranged from
+2.7\% to 6.5\%, the significant effects were 1.6 to 2.5 percentage points, and
+the analysis included 983 episodes. The $L_1$ decrease arm missed correction
+narrowly ($p_{\mathrm{Holm}}=0.051$), and its unadjusted interval excluded
+zero, so the absence of a surviving $L_1$ effect is not evidence that the $L_1$
+features are causally inert. Nor do the results rank the SAE families: no
+prespecified between-SAE contrast survived correction, so the pretrained
+features were not shown to be more causal than the $L_1$ features. The three
+SAEs also differed in dictionary width, sparsity mechanism, and training
+distribution, so their comparison concerns the resulting representations
+rather than any single design choice. Finally, interpretability
+was measured by how well generated descriptions predicted feature activations,
+which captures how describable a feature is but not whether the description
+names the property that the Solver uses.
+
+Several directions follow from these limits. Selecting features by their effect
+on the output rather than by their association with the label
+\cite{arad2025steering} would test whether better-chosen SAE features steer
+uptake more strongly. Holding the Critic's answer type fixed while varying only
+whether the Solver should defer would separate deference from answer content.
+Repeating the analysis across layers, token positions, and model scales would
+show whether the separation between describability and causal effect is
+specific to this setting.
 
 \section{Conclusion}\label{sec:conclusion}
 
