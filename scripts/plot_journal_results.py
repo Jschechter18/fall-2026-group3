@@ -1,10 +1,12 @@
-"""Regenerate the final journal Results figures from verified report/run values.
+"""Regenerate the journal paper's figures from verified report/run values.
 
-Candidate-order and prediction summaries are transcribed from
-``docs/final_report/sections/results.tex`` on
-``origin/issue242-final-report``.  The causal forest is loaded directly from
-the versioned primary-run CSV passed by --causal-table.  This script
-intentionally does not use the older pilot ``candidate_order_adoption`` figure.
+Candidate-order values and the SAE probe scores are transcribed from
+``docs/final_report/sections/results.tex`` on ``origin/issue242-final-report``.
+Everything else is read from the versioned run files below: the probe
+baselines from the final layer-selection runs, the causal forest from
+--causal-table, and the offline-ablation, directional and Out-rate figures from
+the feature-selection and intervention runs.  This script intentionally does
+not use the older pilot ``candidate_order_adoption`` figure.
 """
 
 import argparse
@@ -28,6 +30,31 @@ DEFAULT_CAUSAL_TABLE = (
     / "merge"
     / "table_P_primary.csv"
 )
+INTERVENTION_MERGE = DEFAULT_CAUSAL_TABLE.parent
+ABLATION_TABLE = (
+    REPO
+    / "results"
+    / "feature_selection_intervention_layer25"
+    / "20261105T025730344698Z"
+    / "causal_proxy_table.csv"
+)
+LAYER_COMPARISON = (
+    REPO / "results" / "layer_selection_mixed_final_001_quick"
+    / "20261102T201434082931Z" / "layer_comparison.csv"
+)
+LAYER_COMPARISON_ATTEMPT1 = (
+    REPO / "results" / "layer_selection_mixed_final_001_attempt1_quick"
+    / "20261102T230955770186Z" / "layer_comparison.csv"
+)
+# Run-file names -> names used in the paper. "Fully fine-tuned" is
+# exploratory and is not drawn.
+PAPER_NAMES = {
+    "Raw activations": "Top-10 raw axes",
+    "L1 SAE": "L1",
+    "Pretrained SAE": "Pretrained",
+    "Fine-tuned decoder": "Decoder-adapted",
+}
+GREEN = "#2e8b57"
 INK = "#202124"
 MUTED = "#5f6368"
 GRID = "#e5e7eb"
@@ -92,26 +119,35 @@ def candidate_order():
     plt.close(fig)
 
 
+def _layer_row(path: Path, name: str):
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["name"] == name:
+                return (float(row["balanced_accuracy"]), float(row["ci95_lo"]),
+                        float(row["ci95_hi"]))
+    raise ValueError(f"{name} not found in {path}")
+
+
 def prediction():
-    # Reported probe metrics; the underlying probe summary is not part of this
-    # journal branch, so these values remain explicitly pinned to the report.
-    labels = ["Raw Layer 25", "Custom L1 SAE", "Pretrained SAE",
-              "Decoder-adapted SAE", "Text-only baseline",
-              "Pre-feedback baseline"]
-    values = np.array([0.843, 0.773, 0.706, 0.706, 0.623, 0.597])
-    lows = np.array([0.830, 0.758, 0.690, 0.690, np.nan, np.nan])
-    highs = np.array([0.856, 0.787, 0.722, 0.722, np.nan, np.nan])
-    y = np.arange(len(labels))[::-1]
-    fig, ax = plt.subplots(figsize=(6.8, 3.1))
-    colors = [BLUE, ORANGE, GRAY, GRAY, "#b7bcc5", "#b7bcc5"]
-    for yi, value, low, high, color in zip(y, values, lows, highs, colors):
-        if np.isfinite(low):
-            ax.errorbar(value, yi, xerr=[[value - low], [high - value]],
-                        fmt="o", color=color, ecolor=color, capsize=4,
-                        markersize=6, linewidth=1.8)
-        else:
-            ax.plot(value, yi, marker="s", color=color, markersize=6)
-    ax.set_yticks(y, labels)
+    # The SAE probe scores are pinned to the final report (their probe summary
+    # is not part of this branch); raw Layer 25 and the three baselines are
+    # read from the final layer-selection runs.
+    rows = [
+        ("Raw Layer 25", _layer_row(LAYER_COMPARISON, "layer_25"), BLUE),
+        ("Custom L1 SAE", (0.773, 0.758, 0.787), ORANGE),
+        ("Pretrained SAE", (0.706, 0.690, 0.722), GRAY),
+        ("Decoder-adapted SAE", (0.706, 0.690, 0.722), GRAY),
+        ("Text-only baseline", _layer_row(LAYER_COMPARISON, "text_only_baseline"), "#b7bcc5"),
+        ("Pre-feedback baseline", _layer_row(LAYER_COMPARISON_ATTEMPT1, "layer_25"), "#b7bcc5"),
+        ("Metadata baseline", _layer_row(LAYER_COMPARISON, "metadata_baseline"), "#b7bcc5"),
+    ]
+    y = np.arange(len(rows))[::-1]
+    fig, ax = plt.subplots(figsize=(6.8, 3.4))
+    for yi, (_, (value, low, high), color) in zip(y, rows):
+        ax.errorbar(value, yi, xerr=[[value - low], [high - value]],
+                    fmt="o", color=color, ecolor=color, capsize=4,
+                    markersize=6, linewidth=1.8)
+    ax.set_yticks(y, [label for label, *_ in rows])
     ax.axvline(0.5, color=MUTED, linestyle=(0, (4, 3)), linewidth=1)
     finish(ax, xlabel="Validation balanced accuracy", xlim=(0.45, 0.88),
            xticks=[0.5, 0.6, 0.7, 0.8, 0.85])
@@ -198,6 +234,125 @@ def causal(source: Path):
     plt.close(fig)
 
 
+def _parse_interval(text: str):
+    """'+1.8 [+0.4, +3.3]' or '[-0.56, 0.21]' -> floats."""
+    text = text.replace("+", "")
+    if text.startswith("["):
+        low, high = text.strip("[]").split(", ")
+        return float(low), float(high)
+    value, interval = text.split(" [")
+    low, high = interval.rstrip("]").split(", ")
+    return float(value), float(low), float(high)
+
+
+def feature_ablation():
+    """Offline ablation: change in probe-predicted acceptance, targeted vs random."""
+    rows = []
+    with ABLATION_TABLE.open(newline="") as handle:
+        for raw in csv.DictReader(handle):
+            if raw["Experiment"] not in PAPER_NAMES:
+                continue
+            if raw["Condition"] not in ("Random ablation", "Targeted ablation"):
+                continue
+            low, high = _parse_interval(raw["95% CI for Δ"])
+            rows.append((PAPER_NAMES[raw["Experiment"]], raw["Condition"].split()[0].lower(),
+                         float(raw["Δ vs. SAE Control (pp)"]), low, high))
+    if len(rows) != 8:
+        raise ValueError(f"Expected 8 ablation rows in {ABLATION_TABLE}, found {len(rows)}")
+    y = np.arange(len(rows))[::-1]
+    fig, ax = plt.subplots(figsize=(6.8, 3.4))
+    for yi, (_, kind, delta, low, high) in zip(y, rows):
+        color = ORANGE if kind == "targeted" else GRAY
+        ax.errorbar(delta, yi, xerr=[[delta - low], [high - delta]], fmt="o",
+                    color=color, ecolor=color, capsize=3, markersize=5, linewidth=1.6)
+        ax.annotate(f"{delta:+.1f}", (delta, yi), xytext=(0, 7),
+                    textcoords="offset points", ha="center", fontsize=7.5, color=INK)
+    ax.set_yticks(y, [f"{name}: {kind}" for name, kind, *_ in rows])
+    ax.axvline(0, color=MUTED, linewidth=1)
+    finish(ax, xlabel="Change in probe-predicted acceptance vs. no ablation (percentage points)",
+           xlim=(-44, 4), xticks=[-40, -30, -20, -10, 0])
+    fig.tight_layout()
+    fig.savefig(OUT / "feature_selection_causal_proxy_effects.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def directional():
+    """Targeted-minus-random flip rate separately for each baseline decision."""
+    source = INTERVENTION_MERGE / "table_1.csv"
+    keep = ("L1 SAE", "Pretrained SAE", "Fine-tuned decoder")
+    panels = {"adoption → retention": [], "retention → adoption": []}
+    with source.open(newline="") as handle:
+        for raw in csv.DictReader(handle):
+            if raw["Representation"] not in keep:
+                continue
+            delta, low, high = _parse_interval(raw["Δ (pp) [95% CI]"])
+            panels[raw["Stratum (baseline → target)"]].append(
+                (PAPER_NAMES[raw["Representation"]], raw["Arm"], int(raw["N"]),
+                 delta, low, high, float(raw["p (Holm)"])))
+    colors = {"L1": ORANGE, "Pretrained": BLUE, "Decoder-adapted": GREEN}
+    # Arms keep the same order in both strata (decrease the stored decision's
+    # features, increase the opposite decision's, both), so the panels share
+    # one set of row labels.
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.6), sharex=True, sharey=True)
+    for ax, (stratum, rows) in zip(axes, panels.items()):
+        if len(rows) != 9:
+            raise ValueError(f"Expected 9 rows for {stratum} in {source}, found {len(rows)}")
+        y = np.arange(len(rows))[::-1]
+        for yi, (name, _, _, delta, low, high, p) in zip(y, rows):
+            color = colors[name]
+            ax.errorbar(delta, yi, xerr=[[delta - low], [high - delta]], fmt="o",
+                        color=color, ecolor=color, capsize=3, markersize=5,
+                        linewidth=1.4, markerfacecolor=color if p < 0.05 else "white")
+        ax.set_yticks(y, [f"{name}: {arm.split()[0]}" for name, arm, *_ in rows], fontsize=8)
+        ax.axvline(0, color=MUTED, linewidth=1)
+        ax.set_title(f"{stratum.capitalize()} (n = {rows[0][2]})", loc="left",
+                     fontsize=9, color=INK)
+        finish(ax, xlabel="Targeted minus random (pp)", xlim=(-4.5, 7), xticks=[-4, -2, 0, 2, 4, 6])
+    handles = [
+        plt.Line2D([], [], marker="o", linestyle="", color=INK, label="Holm-significant (within SAE)"),
+        plt.Line2D([], [], marker="o", linestyle="", color=INK, markerfacecolor="white",
+                   label="Not significant"),
+    ]
+    fig.legend(handles=handles, frameon=False, fontsize=8, ncol=2, loc="lower center")
+    fig.tight_layout(rect=[0, 0.06, 1, 1], w_pad=1.0)
+    fig.savefig(OUT / "intervention_directional_strata.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def out_rate():
+    """Share of answers labeled Out under targeted and random edits."""
+    source = INTERVENTION_MERGE / "label_counts.csv"
+    rates = {}
+    with source.open(newline="") as handle:
+        for raw in csv.DictReader(handle):
+            if raw["kind"] != "edit" or raw["representation"] not in PAPER_NAMES:
+                continue
+            total = sum(int(raw[k]) for k in ("adoption", "retention", "agreement", "out"))
+            rates[(PAPER_NAMES[raw["representation"]], raw["arm"], raw["source"])] = (
+                100 * int(raw["out"]) / total)
+    names = ["L1", "Pretrained", "Decoder-adapted", "Top-10 raw axes"]
+    arms = ["decrease", "increase", "both"]
+    fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.8), sharey=True)
+    x = np.arange(len(names))
+    width = 0.38
+    for ax, arm in zip(axes, arms):
+        for offset, kind, color in [(-width / 2, "random", GRAY), (width / 2, "targeted", BLUE)]:
+            values = [rates[(name, arm, kind)] for name in names]
+            ax.bar(x + offset, values, width, color=color, label=f"{kind} edit")
+        ax.set_title(f"{arm.capitalize()} arm", loc="left", fontsize=9, color=INK)
+        ax.set_xticks(x, ["L1", "Pre-\ntrained", "Decoder-\nadapted", "Raw\naxes"], fontsize=8)
+        ax.tick_params(axis="both", colors=INK, labelsize=8, length=0)
+        ax.grid(axis="y", color=GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+    axes[0].set_ylabel("Answers labeled Out (%)", color=INK)
+    axes[0].legend(frameon=False, fontsize=8, loc="upper left")
+    fig.tight_layout(w_pad=1.0)
+    fig.savefig(OUT / "intervention_out_rate.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -211,6 +366,9 @@ def main():
     candidate_order()
     prediction()
     causal(args.causal_table)
+    feature_ablation()
+    directional()
+    out_rate()
 
 
 if __name__ == "__main__":
