@@ -466,7 +466,31 @@ than isolating the effect of any single architectural choice.
 
 \subsection{Prediction probes}\label{subsec:probes}
 
-TODO RAYE
+Linear probes were used for two purposes: to identify a layer at which feedback uptake could be reliably predicted and to select features for subsequent causal interventions. Both stages used the same probing specification. Inputs were standardized and passed to an $L_2$-regularized logistic regression classifier with balanced class weights, with Adoption encoded as 1 and Retention as 0. The inverse regularization strength, $C$, was selected from $\{10^{-3},10^{-2},\ldots,10^{2}\}$ for layer selection and from $\{10^{-3},\ldots,10^{1}\}$ for feature selection, using three-fold cross-validation within the training partition. Folds were stratified by label and grouped by question family to prevent related questions from appearing in both the training and validation folds. The value of $C$ that maximized mean balanced accuracy was selected, with ties resolved in favor of the smaller value, and the probe was then refit on the full training partition.
+
+Probes were fit on the 25,556 Adoption and Retention episodes of the training partition (13,015 Adoption and 12,541 Retention) and evaluated on the 3,227 such episodes of the validation partition (1,645 Adoption and 1,582 Retention). Neither the test nor the intervention partition was used during probing or feature selection. Performance was evaluated using balanced accuracy and the area under the receiver operating characteristic curve (AUROC). Balanced accuracy was used as the primary metric because its chance level of 0.5 is independent of class prevalence. Confidence intervals were obtained from 1,000 bootstrap resamples of whole question families.
+
+\paragraph{Layer selection.} We extracted the Solver's residual-stream activation at the final prompt token of attempt 2. At this position, the Solver has received the Critic's answer but has not yet generated any tokens in response to it. Probes were trained independently on activations from layers 4, 8, 17, 25, and 29--33 of Gemma~3 4B IT. A layer was selected if it achieved the highest validation balanced accuracy, the confidence interval of its paired bootstrap difference with every other candidate layer excluded zero, and the lower bound of its balanced accuracy confidence interval exceeded chance.
+
+A probe trained on model activations may distinguish Adoption from Retention using information that is already available in the prompt. To assess this possibility, we evaluated two additional baselines using the same probing procedure. The first used TF-IDF representations of the question, the two candidate answers, and their presentation order. The second used episode metadata: candidate order, correctness cell, data source, and hop count. We also repeated the layer comparison on activations taken at the final prompt token of attempt 1, before the Solver had produced its first answer or seen the Critic's, to assess how predictable the decision was from the Solver's state before feedback.
+
+Layer 25 satisfied the selection criteria and was used for all subsequent SAE and intervention experiments.
+
+\paragraph{Feature selection.} For each representation, training and validation activations were encoded into their corresponding latent representations. Latents that did not activate on any training example were excluded before fitting the probe. Features were ranked by their mean absolute SHAP value \cite{lundberg2017shap} on the training partition. For a linear probe on standardized inputs, this quantity is given by
+\[
+I_j = |\beta_j|\,\mathbb{E}[|z_j|],
+\]
+where $\beta_j$ is the probe coefficient and $z_j$ is the standardized activation of feature $j$. This ranking accounts for both the magnitude of a feature's coefficient and its contribution across training examples.
+
+The ten highest-ranked features with positive coefficients formed the Adoption set, while the ten highest-ranked features with negative coefficients formed the Retention set. Selecting features associated with both decisions allowed us to construct interventions that either strengthened features associated with the opposite decision or weakened those associated with the original decision. The same selection procedure was applied to the 2,560 dimensions of the raw residual-stream representation, treating each mean-centered dimension as a pseudo-latent.
+
+\paragraph{Offline ablation.} Before intervening during generation, we evaluated whether the selected features accounted for information used by the probe. A readout probe trained on raw activations was applied to three versions of each validation activation: its SAE reconstruction, its reconstruction after ablating the targeted feature set, and its reconstruction after ablating a matched random feature set. SAE latents were ablated by setting them to zero; raw-activation dimensions were ablated by setting them to their training mean.
+
+For each targeted SAE latent, a random replacement was sampled from the 50 live latents nearest to it in log firing frequency, excluding features in either targeted set. Random raw-activation features were matched by standard deviation instead. This procedure was repeated for 100 random feature sets. Confidence intervals were computed using a family-clustered paired bootstrap, and $p$-values were obtained using a paired sign-flip permutation test with 10,000 permutations.
+
+The offline ablation experiments measure changes in the probe's prediction rather than changes in the Solver's generated answer. They therefore assess whether feature selection captured predictive information, while the behavioral relevance of the selected features is evaluated through the interventions described in Section~\ref{subsec:interventions}.
+
+A label-shuffle control task \cite{hewitt2019control} was implemented but not executed. Consequently, although the text, metadata, pre-feedback, raw-activation, and random-feature baselines provide comparisons for interpreting probe performance, we do not directly establish probe selectivity.
 
 \subsection{Causal interventions}\label{subsec:interventions}
 
