@@ -70,7 +70,21 @@ University}, \orgaddress{\city{Washington}, \state{DC}, \country{USA}}}
 %% Abstract and keywords
 %% TODO: check NCA's abstract word limit and keyword count.
 %%=====================================================================%%
-\abstract{TODO: Abstract 250 - 450 words}
+\abstract{
+    Language models increasingly revise answers after feedback from other models, but behavioral evaluation cannot show why a model adopts or
+retains that feedback. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. In a Solver--Critic pipeline, a
+Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing
+both answers. An LLM judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels);
+analyses used Adoption and Retention episodes. We represented the Solver's Layer 25 residual-stream activation with a custom $L_1$ SAE, a frozen Gemma
+Scope 2 SAE, and its decoder-adapted variant. On validation data, probes on raw activations reached 0.843 balanced accuracy, against 0.773 for the $L_1$
+SAE and 0.706 for the pretrained SAEs. On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in
+four of nine Holm-corrected tests, all for the two pretrained SAEs, by 1.6 to 2.5 percentage points. Most flips were fluent switches between
+candidates, mainly on MuSiQue questions in a post hoc split. Equal-size raw-activation edits had larger effects but, when suppressing, left 10.1\% of
+answers outside both candidates. The selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to
+describe, produced no effect that survived correction. SAEs offered sparse intervention targets that disrupted generation less than raw edits,
+but not better prediction or a readable mechanism of feedback uptake.
+}
+
 
 
 \keywords{sparse autoencoders, mechanistic interpretability, feedback uptake,
@@ -99,18 +113,18 @@ explanations that are predictive, semantically coherent, and causally relevant a
 
 We studied this question through feedback uptake in a controlled Solver--Critic pipeline. A Gemma~3 4B instruction-tuned Solver \cite{gemmateam2025gemma3}
 answered multi-hop questions from MuSiQue \cite{trivedi2022musique} and a synthetic question set. A Qwen3 4B Critic \cite{yang2025qwen3} answered the same
-question independently, and the Solver then received both answers as labeled candidates before giving a second response. Each episode was labeled as
-Adoption, when the Solver switched to the Critic's answer, or Retention, when it kept its own. Labels came from an LLM judge validated against a blind human
-audit. We represented the Solver's Layer 25 residual-stream activation with three SAEs: a custom $L_1$ SAE, a frozen pretrained Gemma Scope 2 SAE
+question independently, and the Solver then received both answers as labeled candidates before giving a second response. An LLM judge, validated against a blind human
+audit, labeled each episode as Adoption, when the Solver switched to the Critic's answer, Retention, when it kept its own, Agreement, when both first
+answers and the second response matched, or Out, when the second response matched neither. Our analyses used the Adoption and Retention episodes. We represented the Solver's Layer 25 residual-stream activation with three SAEs: a custom $L_1$ SAE, a frozen pretrained Gemma Scope 2 SAE
 \cite{mcdougall2025gemmascope2}, and a decoder-adapted version of the pretrained SAE. Features that predicted the decision on validation data were treated
 as hypotheses and tested by editing them on a separate intervention partition that was excluded from feature selection. We asked whether SAEs can identify
 human-interpretable features that explain and causally influence whether the Solver adopts or retains feedback.
 
-The answer is partly. Regularized probes on raw activations predicted Adoption versus Retention better than any SAE representation (0.843 balanced accuracy,
+The answer is partly. On validation data, regularized probes on raw activations predicted Adoption versus Retention better than any SAE representation (0.843 balanced accuracy,
 compared with 0.773 for the $L_1$ SAE and 0.706 for the pretrained SAEs). Editing selected features of the pretrained SAEs changed the decision more often
 than equal-size random edits in four of nine Holm-corrected tests, by 1.6 to 2.5 percentage points. The selected features, however, mostly tracked the type
-of answer the Critic gave and the order of the candidates rather than deference itself, and the features that were easiest to describe were the weakest
-causal handles.
+of answer the Critic gave rather than deference itself, and the $L_1$ features, which were the easiest to describe, produced no causal effect that survived
+correction.
 
 The main contributions of this paper are:
 \begin{itemize}
@@ -118,8 +132,8 @@ The main contributions of this paper are:
 prevent leakage between feature selection and intervention data.
 \item An evaluation framework that tests reconstruction, prediction, semantic meaning, and causal effect separately, each against matched controls:
 random-feature draws, equal-size random edits, reconstruction-only passes, and raw-activation edits.
-\item Evidence that, in this setting, SAEs gave cleaner and sparser intervention targets than raw activations, but neither better prediction nor a readable
-mechanism of feedback uptake.
+\item Evidence that, in this setting, SAEs gave sparse intervention targets that disrupted generation less than raw-activation edits, but neither better prediction
+nor a readable mechanism of feedback uptake.
 \end{itemize}
 
 Section~\ref{sec:related-work} reviews related work on SAE evaluation, activation steering, and feedback behavior. Section~\ref{sec:methods} describes the
