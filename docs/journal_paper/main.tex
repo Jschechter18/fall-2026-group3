@@ -38,6 +38,9 @@
 \usepackage{algorithmicx}%
 \usepackage{algpseudocode}%
 \usepackage{listings}%
+\usepackage{tikz}%
+\usetikzlibrary{positioning,arrows.meta,fit,calc}%
+\usepackage{xurl}%
 
 \theoremstyle{thmstylethree}%
 \newtheorem{definition}{Definition}%
@@ -55,9 +58,10 @@ as Explanations of Feedback Uptake in a Language Model}
 
 %% Mark the corresponding author with \author* (exactly one).
 %% TODO: corresponding author not yet decided; mark them with \author*.
-\author[1]{\fnm{Joshua} \sur{Schechter}}\email{j.schechter@gwmail.gwu.edu}
+\author[1]{\fnm{Joshua} \sur{Schechter}}\email{j.schechter@gwu.edu}
 \author[1]{\fnm{Raye Hazel} \sur{Oji}}\email{r.oji@gwu.edu}
-\author[1]{\fnm{Israel} \sur{Omoniyi}}\email{o.israel@gwmail.gwu.edu}
+\author[1]{\fnm{Israel} \sur{Omoniyi}}\email{o.israel@gwu.edu}
+\author[1]{\fnm{Amir} \sur{Jafari}}\email{ajafari@gwu.edu}
 
 \affil[1]{\orgdiv{Data Science Program}, \orgname{The George Washington
 University}, \orgaddress{\city{Washington}, \state{DC}, \country{USA}}}
@@ -67,7 +71,7 @@ University}, \orgaddress{\city{Washington}, \state{DC}, \country{USA}}}
 %% TODO: check NCA's abstract word limit and keyword count.
 %%=====================================================================%%
 \abstract{
-    Language models increasingly revise answers after other models' feedback, but behavior alone cannot show why a model adopts or retains it. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. A Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing both. An LLM judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels); we analyzed Adoption and Retention. We encoded the Solver's Layer 25 residual stream with a custom $L_1$ SAE, a frozen Gemma Scope 2 SAE, and its decoder-adapted variant. Validation probes on raw activations reached 0.843 balanced accuracy, against 0.773 for the $L_1$ SAE and 0.706 for the pretrained SAEs. On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in four of nine Holm-corrected tests, by 1.6 to 2.5 points, all from the two pretrained SAEs, which share one feature set. Most flips were fluent switches between candidates, concentrated post hoc where the Solver was uncertain. Equal-size edits along the top ten raw coordinate axes had larger effects, but the suppression edit left 10.1\% of answers outside both candidates. The selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to describe, produced no effect that survived correction. SAEs offered sparse, less disruptive intervention targets, but not better prediction or a readable mechanism of feedback uptake.
+    Language models increasingly revise answers after other models' feedback, but behavior alone cannot show why a model adopts or retains it. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. A Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing both. An LLM judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels); we analyzed Adoption and Retention. We encoded the Solver's Layer 25 residual stream with a custom $L_1$ SAE, a frozen Gemma Scope 2 SAE, and its decoder-adapted variant. Validation probes on raw activations reached 0.843 balanced accuracy, against 0.773 for the $L_1$ SAE and 0.706 for the pretrained SAEs. On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in four of nine Holm-corrected tests, by 1.6 to 2.5 points, all from the two pretrained SAEs, sharing one feature set. Most flips were fluent switches between candidates; on MuSiQue, the effect concentrated post hoc where the Solver was uncertain. Equal-size edits along the top ten raw coordinate axes had larger effects, but the suppression edit left 10.1\% of answers outside both candidates. The selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to describe, produced no effect surviving correction. SAEs' selected features offered less disruptive intervention targets, but not better prediction or a readable mechanism of feedback uptake.
 }
 
 
@@ -116,10 +120,10 @@ The main contributions of this paper are:
 \begin{itemize}
 \item A reproducible Solver--Critic pipeline and labeled dataset that pair feedback-uptake behavior with Solver activations, grouped by question family to
 prevent leakage between feature selection and intervention data.
-\item An evaluation framework that tests reconstruction, prediction, semantic meaning, and causal effect separately, each against matched controls:
+\item An evaluation framework that tests reconstruction, prediction, semantic meaning, and causal effect separately, using a matched control wherever one was available:
 random-feature draws, equal-size random edits, reconstruction-only passes, and equal-size edits along raw coordinate axes.
-\item Evidence that, in this setting, SAEs gave sparse intervention targets that disrupted generation less than edits along raw coordinate axes, but neither better
-prediction nor a readable mechanism of feedback uptake.
+\item Evidence that, in this setting, the selected SAE features gave sparse intervention targets that disrupted generation less than targeted edits along raw
+coordinate axes, but SAEs gave neither better prediction nor a readable mechanism of feedback uptake.
 \end{itemize}
 
 Section~\ref{sec:related-work} reviews related work on feedback behavior, superposition and SAEs, SAE evaluation, linear probes, and activation steering. Section~\ref{sec:methods} describes the
@@ -197,8 +201,8 @@ reserved 10,105 episodes for interventions; the remainder was split into
 training (72,846), validation (9,105), and test (9,112), keeping related
 question families together.
 
-The complete end-to-end pipeline and episode schema are provided in
-Appendix~\ref{secA1}.
+The end-to-end pipeline and an integrity audit of the MuSiQue source files
+are provided in Appendix~\ref{secA1}.
 
 Claude Sonnet 4.5 classified each episode by comparing the semantic positions
 of A1, C1, and A2, without seeing the gold answer or judging correctness.
@@ -649,7 +653,7 @@ Effects are reported in percentage points, with 95\% percentile bootstrap confid
 
 The primary family of hypotheses was specified before running the study cohort and consisted of nine one-sided tests, corresponding to the three primary SAEs and three intervention arms, with both decision directions pooled. Each test evaluated whether targeted interventions produced a greater flip rate than matched random interventions. The Holm procedure \cite{holm1979simple} was used to correct for multiple comparisons at $\alpha=0.05$. The primary hypothesis was considered supported if at least one of the nine comparisons remained significant following correction.
 
-Secondary comparisons were two-sided and Holm-corrected within separate prespecified families: effects by decision direction (within each representation), differences between SAEs (the three prespecified pairs across the three arms), and differences between intervention arms (within each representation). Analyses involving raw coordinate axes, the fully fine-tuned SAE, data source, and confidence strata were treated as exploratory; the data-source and confidence analyses were also post hoc. For data source, the primary test was repeated within MuSiQue and within synthetic episodes, as two-sided tests with Holm correction across each source's nine SAE--arm tests. For confidence, an episode was \emph{confident} if the unedited replay assigned probability at least 0.999 to the first token of its stored second answer and \emph{unsure} otherwise. Each episode's targeted-minus-random difference was averaged over the nine primary SAE--arm conditions and compared between strata within each source, with episode-level bootstrap intervals.
+Secondary comparisons were two-sided and Holm-corrected within separate prespecified families: effects by decision direction (within each representation), differences between SAEs (the three prespecified pairs across the three arms), and differences between intervention arms (within each representation). Analyses involving raw coordinate axes, the fully fine-tuned SAE, data source, and confidence strata were treated as exploratory; the data-source and confidence analyses were also post hoc. For data source, the primary test was repeated within MuSiQue and within synthetic episodes, as two-sided tests with Holm correction across each source's nine SAE--arm tests. For confidence, an episode was \emph{confident} if the unedited replay assigned probability at least 0.999 to the first token of its stored second answer and \emph{unsure} otherwise. Each episode's targeted-minus-random difference was averaged over the nine primary SAE--arm conditions and summarized for each stratum within each source, with episode-level bootstrap intervals; the strata were not compared with a formal test.
 
 \section{Results}\label{sec:results}
 
@@ -729,7 +733,9 @@ Table~\ref{tab:results-sae-reconstruction}.
     activation units. Panel B reports pretrained variants on validation in
     native activation units; MSE values cannot be compared across panels. The
     bias-only baseline is the frozen SAE with its decoder bias shifted by the
-    mean training reconstruction error.}
+    mean training reconstruction error. Inactive is the share of latents that
+    never fired on the evaluated split. The three Panel B variants share one
+    encoder, so their mean $L_0$ and inactive rates are identical.}
     \label{tab:results-sae-reconstruction}
     \small
     \setlength{\tabcolsep}{4pt}
@@ -741,11 +747,11 @@ Table~\ref{tab:results-sae-reconstruction}.
         \rowcolor{gray!10} $L_1$ & 0.002835 & 89.15\% & 50.76 & 45.40\% \\
         \midrule
         \multicolumn{5}{l}{\textbf{Panel B: Pretrained variants, validation split}} \\
-        Variant & MSE & Variance explained & \multicolumn{2}{l}{Evaluation units} \\
+        Variant & MSE & Variance explained & Mean $L_0$ & Inactive \\
         \midrule
-        Frozen pretrained & 6,343.5 & 22.46\% & \multicolumn{2}{l}{Native} \\
-        \rowcolor{gray!10} Bias-only baseline & 3,992.4 & 51.20\% & \multicolumn{2}{l}{Native} \\
-        Decoder-adapted & 1,689.1 & 79.35\% & \multicolumn{2}{l}{Native} \\
+        Frozen pretrained & 6,343.5 & 22.46\% & 103.52 & 81.73\% \\
+        \rowcolor{gray!10} Bias-only baseline & 3,992.4 & 51.20\% & 103.52 & 81.73\% \\
+        Decoder-adapted & 1,689.1 & 79.35\% & 103.52 & 81.73\% \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -759,7 +765,10 @@ prompt token of a chat-formatted multi-hop prompt, and it limits what our
 results can say about the pretrained family in general. Adapting the decoder
 and reconstruction bias increased variance explained to 79.35\%, while
 preserving the encoder and its feature activations. The improvement therefore
-reflected better reconstruction rather than changes in feature identity.
+reflected better reconstruction rather than changes in feature identity. The
+pretrained encoder used 103.5 active latents per example, and 81.7\% of its
+16,384 latents never fired on validation episodes, against 45.4\% of the
+$L_1$ SAE's latents on the test split.
 
 \subsection{Predicting feedback adoption and retention}
 
@@ -1015,20 +1024,26 @@ between sources, averaged over the nine SAE conditions, was $+1.3$ points (95\%
 CI: $-0.2$ to $+2.8$), so on average the sources were not shown to differ;
 tested condition by condition with Holm correction, only the decoder-adapted
 SAE's both arm differed between sources ($+4.7$ points, 95\% CI: $+1.8$ to
-$+7.7$). The effects
-were concentrated among unsure episodes, those in which the unedited replay
-gave the first token of the stored answer a probability below 0.999. Averaged
-over the nine SAE conditions, the targeted-minus-random difference was $+7.2$
-points (95\% CI: $+2.9$ to $+11.8$; $n=87$) in unsure MuSiQue episodes against
-$+0.5$ points ($n=284$) in confident ones, and $+3.9$ points ($-0.7$ to $+8.7$;
-$n=85$) against $+0.3$ points ($n=527$) in synthetic episodes.
+$+7.7$). We also split episodes by confidence: unsure episodes were those in
+which the unedited replay gave the first token of the stored answer a
+probability below 0.999. Averaged over the nine SAE conditions, the
+targeted-minus-random difference on MuSiQue was $+7.2$ points (95\% CI: $+2.9$
+to $+11.8$; $n=87$) in unsure episodes against $+0.5$ points ($-0.2$ to $+1.4$;
+$n=284$) in confident ones. On MuSiQue, the effect was therefore concentrated
+among unsure episodes. On synthetic questions, the unsure effect was $+3.9$
+points ($-0.7$ to $+8.7$; $n=85$) against $+0.3$ points ($-0.1$ to $+0.8$;
+$n=527$), and its interval included zero, so the same pattern was not
+established there. The strata were not compared with a formal test, and the
+split was post hoc.
 
 Overall, the results show that selected SAE features can influence feedback
 uptake under controlled interventions, although the effects were small and
 conditional. Raw activations were stronger for prediction, and edits along the
 selected raw coordinate axes moved the decision further than SAE edits, while
-SAE features provided sparser intervention directions that generally produced
-less disruption. The findings do not establish that these features form a
+the targeted SAE edits produced less disruption than the targeted raw-axis
+edits, an advantage of the selected feature sets rather than of SAE edits in
+general (random $L_1$ edits were as disruptive as targeted raw-axis edits in
+the both arm). The findings do not establish that these features form a
 distinct mechanism of feedback adoption.
 
 \section{Discussion}\label{sec:discussion}
@@ -1052,7 +1067,7 @@ activation after the candidates were presented (0.843 balanced accuracy), but
 much less well from the activation before feedback (0.597) or from text features
 alone (0.623). Most of the predictive signal therefore formed after the Solver's
 first answer and the Critic's candidate; it was not mainly a fixed disposition of the
-Solver or a surface property of the prompt. Every SAE representation lost part of this
+Solver or a signal captured by TF-IDF or metadata features. Every SAE representation lost part of this
 signal. The $L_1$ SAE, trained on interaction activations, kept more of it than
 the pretrained dictionary (0.773 versus 0.706), but neither matched raw
 activations. This ordering agrees with evaluations in which SAE features did
@@ -1101,14 +1116,18 @@ which would make it hard for any sparse dictionary to isolate. Our data cannot
 distinguish this possibility from a simpler one: that feedback uptake in this
 pipeline has no content-independent representation at all.
 
-\subsection{Sparse edits traded effect size for specificity}
+\subsection{Targeted sparse edits traded effect size for specificity}
 
 Edits of the same norm along the ten selected raw coordinate axes moved the
 decision further than SAE edits ($+4.0$, $+1.7$, and $+4.1$ points against
 random for the decrease, increase, and both arms), but the raw-axis
 suppression edit left 10.1\% of answers outside both candidates. Targeted SAE edits, by contrast, left at most 3.9\% of
-answers outside both candidates in any arm. The SAEs did not provide stronger control;
-they provided more selective control, changing the decision while disrupting
+answers outside both candidates in any arm. This advantage belongs to the
+selected feature sets, not to SAE edits in general: random $L_1$ edits in the
+both arm left 6.9\% of answers outside both candidates, close to the 6.3\% of
+the targeted raw-axis both edit, whereas random raw-axis edits left at most
+1.9\% (Figure~\ref{fig:results-out-rate}). The targeted SAE edits did not provide
+stronger control; they provided more selective control, changing the decision while disrupting
 the response less often. This is a narrower claim than that SAEs are useful for
 steering. The raw-axis edits are also not a standard dense steering baseline:
 they move the activation along ten individual coordinate axes, whereas methods
@@ -1133,10 +1152,12 @@ independent replications.
 
 \subsection{The causal effects were conditional}
 
-The causal effects were small and unevenly distributed. They were concentrated
-in episodes where the Solver gave the first token of its answer a probability
-below 0.999, and in MuSiQue episodes, although averaged over conditions the
-difference between sources was not significant. Pushing the Solver away from Adoption worked better than
+The causal effects were small and unevenly distributed. On MuSiQue, they were
+concentrated in episodes where the Solver gave the first token of its answer a
+probability below 0.999; on synthetic questions the unsure effect was smaller
+and its interval included zero. The effects were also larger on MuSiQue,
+although averaged over conditions the difference between sources was not
+significant. Pushing the Solver away from Adoption worked better than
 pushing it toward Adoption. Candidate order also shifted Adoption in opposite
 directions on the two data sources. Together, these patterns suggest that an
 edit of 20\% of the activation norm at one layer acts as a nudge near the
@@ -1175,6 +1196,10 @@ that favors predictive rather than causal features. We implemented a
 label-shuffle control task \cite{hewitt2019control} but did not run it, so
 probe selectivity was not measured directly: some of the probes' accuracy may
 reflect probe capacity rather than information the representations encode.
+All probe results were measured on the validation partition, which was also
+used to choose the layer; the probes were not evaluated on the test partition,
+so the reported accuracies, particularly for Layer~25, may be slightly
+optimistic.
 
 The behavioral labels came from an LLM judge, which also labeled the
 intervention outcomes. Agreement with the blind human audit was substantial
@@ -1231,10 +1256,12 @@ $L_1$ features, the most describable, gave no causal advantage. Editing the
 pretrained SAEs' features changed the decision more often than equal-size
 random edits in four of nine tests, but by small margins and from two SAEs that
 share one feature set, and those features mostly tracked the Critic's answer
-type rather than deference. Compared with edits along raw coordinate axes, SAE
-edits had smaller effects but disrupted generation less. SAEs therefore offered selective intervention targets, not a readable
-mechanism of feedback uptake. Testing prediction, interpretation, and causal
-effect separately, each against matched controls, exposed these gaps, and we
+type rather than deference. Compared with targeted edits along raw coordinate
+axes, targeted SAE edits had smaller effects but disrupted generation less, an
+advantage of the selected feature sets rather than of SAE edits in general. SAEs therefore offered selective
+intervention targets, not a readable mechanism of feedback uptake. Testing
+prediction, interpretation, and causal effect separately, against random or
+baseline conditions wherever a matched control was available, exposed these gaps, and we
 recommend this practice for interpretability claims about multi-agent
 behavior. Future work should select features by their effect on
 the output, hold the Critic's answer type fixed while varying whether
@@ -1248,10 +1275,8 @@ scales.
 
 \bmhead{Acknowledgements}
 
-We thank Dr.~Amir Jafari for his faculty advising, constructive feedback, and
-support throughout this research. We also acknowledge the Data Science Program
-at The George Washington University for providing the academic environment in
-which this work was developed.
+We acknowledge the Data Science Program at The George Washington University
+for providing the academic environment in which this work was developed.
 
 %% Springer requires every heading below. Write "Not applicable" for any
 %% heading that does not apply; do not delete headings.
@@ -1270,7 +1295,7 @@ relevant financial or non-financial competing interests.
 the publicly available MuSiQue benchmark and synthetically generated
 model-evaluation data. No external human participants or annotators were
 recruited. Human validation consisted of a blind audit of 100 model-generated
-interactions performed by the three authors; ethics approval and consent to
+interactions performed by three of the authors; ethics approval and consent to
 participate were therefore not applicable.
 \item \textbf{Consent for publication:} Not applicable. The study reports
 computational experiments and annotations of model-generated outputs rather
@@ -1305,8 +1330,9 @@ feature selection, causal intervention design, statistical analysis, and
 manuscript preparation. Israel Omoniyi contributed to Solver--Critic pipeline
 development, data collection and processing, behavioral-label validation,
 human-label auditing, experimental documentation, analysis, visualization,
-and manuscript preparation. All three researchers participated in the human
-annotation audit.
+and manuscript preparation. Amir Jafari supervised the research and reviewed
+the manuscript. Joshua Schechter, Raye Hazel Oji, and Israel Omoniyi
+participated in the human annotation audit.
 \item \textbf{Declaration of generative AI use:} Gemma 3 was used as the
 Solver, Qwen3 as the Critic, and Claude models accessed through Amazon Bedrock
 were used for synthetic-question generation, automated behavioral labeling,
@@ -1324,29 +1350,144 @@ scientific claims, results, references, and final text.
 
 \section{Pipeline and dataset visuals}\label{secA1}
 
-The following figures provide the full collection and analysis context for the
-compact architecture figure in the main Methods section.
+Figure~\ref{fig:appendix-pipeline-overview} shows the full collection and
+analysis pipeline behind the compact architecture in
+Figure~\ref{fig:agent-architecture}, and Table~\ref{tab:appendix-musique-audit}
+reports the integrity audit of the MuSiQue source files.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{pipeline_overview}
+\definecolor{dataF}{HTML}{FFF2CC}\definecolor{dataD}{HTML}{D6B656}
+\definecolor{stepF}{HTML}{DAE8FC}\definecolor{stepD}{HTML}{6C8EBF}
+\definecolor{labF}{HTML}{E1D5E7}\definecolor{labD}{HTML}{9673A6}
+\definecolor{anaF}{HTML}{D5E8D4}\definecolor{anaD}{HTML}{82B366}
+\begin{tikzpicture}[
+    font=\footnotesize, >={Stealth[length=1.8mm]}, line width=0.5pt,
+    box/.style={draw, rounded corners=2pt, align=left, inner sep=3.5pt, anchor=north,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    data/.style={box, fill=dataF, draw=dataD},
+    proc/.style={box, fill=stepF, draw=stepD},
+    lab/.style={box, fill=labF, draw=labD},
+    ana/.style={box, fill=anaF, draw=anaD},
+    flow/.style={->, draw=black!70},
+  ]
+  % Row 1: data sources
+  \node[data, text width=0.43\linewidth] (musique) at (-0.25\linewidth,0)
+    {\textbf{MuSiQue}\\ Multi-hop questions (2--4 hops) with supporting and
+     distractor paragraphs};
+  \node[data, text width=0.43\linewidth] (synth) at (0.25\linewidth,0)
+    {\textbf{Synthetic questions (Claude Opus 5)}\\ 2-, 3- and 4-hop questions,
+     one supporting paragraph per hop, padded to 20 paragraphs; validated and
+     deduplicated};
+  \node[fit=(musique)(synth), inner sep=0pt] (row1) {};
+  % Row 2: mixed dataset
+  \node[data, text width=0.93\linewidth] (mixed) at ($(row1.south)+(0,-6mm)$)
+    {\textbf{Mixed dataset (101,168 episodes)}\\ Split by question family into
+     train, validation, and test partitions, plus a held-out intervention
+     partition};
+  \draw[flow] (musique.south) -- (musique.south |- mixed.north);
+  \draw[flow] (synth.south) -- (synth.south |- mixed.north);
+  % Row 3: Solver--Critic interaction
+  \node[anchor=north, inner sep=1pt, font=\footnotesize\bfseries] (ititle)
+    at ($(mixed.south)+(0,-8mm)$) {Solver--Critic interaction
+    \normalfont(the Critic never sees the gold answer)};
+  \node[proc, text width=0.28\linewidth] (s1) at ($(mixed.south)+(-0.32\linewidth,-13mm)$)
+    {\textbf{1. Solver attempt 1}\\ Gemma~3 4B IT answers from the paragraphs (A1)};
+  \node[proc, text width=0.28\linewidth] (s2) at ($(mixed.south)+(0,-13mm)$)
+    {\textbf{2. Critic}\\ Qwen3 4B answers blind, compares its answer with A1,
+     and recommends C1};
+  \node[proc, text width=0.28\linewidth] (s3) at ($(mixed.south)+(0.32\linewidth,-13mm)$)
+    {\textbf{3. Solver attempt 2}\\ Sees A1 and C1 as labeled candidates (order
+     balanced) and answers again (A2)};
+  \draw[flow] (s1) -- (s2);
+  \draw[flow] (s2) -- (s3);
+  \node[fit=(ititle)(s1)(s2)(s3), draw=stepD, rounded corners=3pt, inner sep=3pt] (inter) {};
+  \draw[flow] (mixed.south) -- (inter.north);
+  % Row 4: activations and labels
+  \node[proc, text width=0.43\linewidth] (cache) at ($(inter.south)+(-0.25\linewidth,-6mm)$)
+    {\textbf{Activation caching}\\ Solver residual stream at the final prompt
+     token of attempt 2};
+  \node[lab, text width=0.43\linewidth] (label) at ($(inter.south)+(0.25\linewidth,-6mm)$)
+    {\textbf{LLM labeling (Claude Sonnet 4.5)}\\ Adoption, Retention, Agreement,
+     or Out; Adoption versus Retention is the prediction target};
+  \draw[flow] (cache.north |- inter.south) -- (cache.north);
+  \draw[flow] (label.north |- inter.south) -- (label.north);
+  \node[fit=(cache)(label), inner sep=0pt] (row4) {};
+  % Row 5: analysis
+  \foreach \name/\x/\title/\body in {
+      layer/-0.375/Layer selection/{Probe accuracy across nine layers selects Layer~25},
+      sae/-0.125/SAEs at Layer 25/{Custom $L_1$, frozen Gemma Scope~2, decoder-adapted},
+      feat/0.125/Feature selection/{Probe on SAE features; top 10 Adoption and top 10 Retention features},
+      causal/0.375/Causal intervention/{Edit selected directions ($r{=}0.20$) against equal-norm random edits}} {
+    \node[ana, text width=0.205\linewidth] (\name) at ($(row4.south)+(\x\linewidth,-6mm)$)
+      {\textbf{\title}\\ \body};
+  }
+  \draw[flow] (cache.south) -- (cache.south |- layer.north);
+  \draw[flow] (label.south) -- (label.south |- feat.north);
+  \draw[flow] (layer) -- (sae);
+  \draw[flow] (sae) -- (feat);
+  \draw[flow] (feat) -- (causal);
+  \node[fit=(layer)(sae)(feat)(causal), inner sep=0pt] (row5) {};
+  % Row 6: evaluation
+  \node[lab, text width=0.93\linewidth] (eval) at ($(row5.south)+(0,-6mm)$)
+    {\textbf{Evaluation.} Behavior: counts of the four labels. Prediction:
+     validation balanced accuracy and AUROC. Causal: targeted-minus-random flip
+     rate with Holm correction, with Out answers reported separately.};
+  \draw[flow] (row5.south) -- (eval.north);
+\end{tikzpicture}
 \caption{End-to-end experimental pipeline. MuSiQue and synthetic questions
 are partitioned by question family, run through the Solver--Critic interaction,
 and labeled after the Solver's second response. The resulting activations and
-labels feed layer selection, SAE training, prediction, and causal intervention.}
+labels feed layer selection, SAE training, feature selection, and causal
+intervention.}
 \label{fig:appendix-pipeline-overview}
 \end{figure}
 
 \clearpage
 
-\begin{figure}[htbp]
+\begin{table}[htbp]
 \centering
-\includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{dataset_schema_and_integrity_audit}
-\caption{Dataset structure and integrity checks. Each episode preserves the
-question, context, candidate answers, Solver responses, labels, partition, and
-provenance fields used by downstream analyses.}
-\label{fig:appendix-dataset-schema}
-\end{figure}
+\caption{Integrity audit of the original MuSiQue answerable train and
+validation files, before the questions were combined with the synthetic data
+and repartitioned by question family. Counts are record-level violations. WARN
+findings were non-blocking; a FAIL would have invalidated the dataset.}
+\label{tab:appendix-musique-audit}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+\multicolumn{6}{l}{\textbf{Panel A: Dataset inventory}} \\
+Split & Rows & Columns & Unique IDs & Answerable & 20 paragraphs \\
+\midrule
+\rowcolor{gray!10} Train & 19,938 & 7 & 19,938 & 19,938 & 19,917 \\
+Validation & 2,417 & 7 & 2,417 & 2,417 & 2,401 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+\begin{tabular}{lrrl}
+\toprule
+\multicolumn{4}{l}{\textbf{Panel B: Integrity checks}} \\
+Check & Train & Validation & Status \\
+\midrule
+\rowcolor{gray!10} Missing or unexpected columns & 0 & 0 & PASS \\
+Missing top-level values & 0 & 0 & PASS \\
+\rowcolor{gray!10} Duplicate IDs & 0 & 0 & PASS \\
+Duplicate normalized questions & 42 & 6 & WARN \\
+\rowcolor{gray!10} Malformed composite IDs & 0 & 0 & PASS \\
+Invalid paragraph records & 0 & 0 & PASS \\
+\rowcolor{gray!10} Non-sequential paragraph indexes & 0 & 0 & PASS \\
+Invalid decomposition records & 0 & 0 & PASS \\
+\rowcolor{gray!10} Hop/decomposition mismatches & 0 & 0 & PASS \\
+Composite/decomposition ID mismatches & 0 & 0 & PASS \\
+\rowcolor{gray!10} Invalid or unmarked support references & 0 & 0 & PASS \\
+Referenced/marked support-set mismatches & 0 & 0 & PASS \\
+\rowcolor{gray!10} Final/decomposition answer mismatches & 0 & 0 & PASS \\
+Non-answerable rows & 0 & 0 & PASS \\
+\rowcolor{gray!10} Rows without 20 paragraphs & 21 & 16 & WARN \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \clearpage
 \section{Solver prompt for the second attempt}\label{secA2}
