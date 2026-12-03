@@ -540,7 +540,7 @@ Probes were fit on the 25,556 Adoption and Retention episodes of the training pa
 
 A probe trained on model activations may distinguish Adoption from Retention using information that is already available in the prompt. To assess this possibility, we evaluated two additional baselines using the same probing procedure. The first used term frequency--inverse document frequency (TF-IDF) representations of the question, the two candidate answers, and their presentation order. The second used episode metadata: candidate order, correctness cell, data source, and hop count. We also repeated the layer comparison on activations taken at the final prompt token of attempt 1, before the Solver had produced its first answer or seen the Critic's, to assess how predictable the decision was from the Solver's state before feedback.
 
-Layer 25 had the highest validation balanced accuracy, its paired-bootstrap difference from every other layer excluded zero, and the lower bound of its balanced-accuracy confidence interval exceeded chance (Table~\ref{tab:results-layers}). It was used for all subsequent SAE and intervention experiments.
+Layer 25 had the highest validation balanced accuracy, its paired-bootstrap difference from every other layer excluded zero, and the lower bound of its balanced-accuracy confidence interval exceeded chance (Section~\ref{sec:results-prediction}). It was used for all subsequent SAE and intervention experiments.
 
 \paragraph{Feature selection.} For each representation, training and validation activations were encoded into their corresponding latent representations. Latents that did not activate on any training example were excluded before fitting the probe. Features were ranked by their mean absolute SHapley Additive exPlanations (SHAP) value \cite{lundberg2017shap} on the training partition. For a linear probe on standardized inputs, this quantity is given by
 \[
@@ -764,7 +764,7 @@ pretrained encoder used 103.5 active latents per example, and 81.7\% of its
 16,384 latents never fired on validation episodes, against 45.4\% of the
 $L_1$ SAE's latents on the test split.
 
-\subsection{Predicting feedback adoption and retention}
+\subsection{Predicting feedback adoption and retention}\label{sec:results-prediction}
 
 We evaluated whether the SAE representations could predict the Solver's
 decision to adopt or retain the Critic's recommendation. Raw Layer~25
