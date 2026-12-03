@@ -270,7 +270,7 @@ Training, validation, test, and intervention partitions followed the question-fa
 from the same question family remained in the same partition. Only training activations were used to update SAE parameters. Validation activations
 were used for hyperparameter and checkpoint selection; test and intervention activations were excluded from SAE fitting and selection.
 
-For the custom SAEs, inputs were divided by a single scalar root-mean-square value computed from the training activation matrix:
+For the custom SAEs, inputs were divided by a single scalar root-mean-square (RMS) value computed from the training activation matrix:
 \begin{equation}
 s_{\mathrm{RMS}}
 =
@@ -427,7 +427,7 @@ We used Adam with a learning rate $10^{-5}$, minibatches of
 256 examples, seed 42, a maximum of 10 epochs, and early-stopping
 patience of five. The untouched pretrained checkpoint was eligible
 for selection as epoch zero. The checkpoint with the lowest
-validation reconstruction MSE was retained, and encoder
+validation reconstruction mean squared error (MSE) was retained, and encoder
 parameter hashes were checked to verify that the feature
 detectors remained unchanged.
 
@@ -501,7 +501,7 @@ and decoder-adapted SAEs:
 \end{align}
 MSE values were therefore not compared directly across the
 custom and pretrained model families.
-Variance explained was evaluated relative to the training-set
+Variance explained (VE) was evaluated relative to the training-set
 mean activation $\bar{x}_{\mathrm{train}}$:
 \begin{equation}
 \operatorname{VE}
@@ -538,11 +538,11 @@ Probes were fit on the 25,556 Adoption and Retention episodes of the training pa
 
 \paragraph{Layer selection.} We extracted the Solver's residual-stream activation at the final prompt token of attempt 2. At this position, the Solver has received the Critic's answer but has not yet generated any tokens in response to it. Probes were trained independently on activations from layers 4, 8, 17, 25, and 29--33 of Gemma~3 4B IT.
 
-A probe trained on model activations may distinguish Adoption from Retention using information that is already available in the prompt. To assess this possibility, we evaluated two additional baselines using the same probing procedure. The first used TF-IDF representations of the question, the two candidate answers, and their presentation order. The second used episode metadata: candidate order, correctness cell, data source, and hop count. We also repeated the layer comparison on activations taken at the final prompt token of attempt 1, before the Solver had produced its first answer or seen the Critic's, to assess how predictable the decision was from the Solver's state before feedback.
+A probe trained on model activations may distinguish Adoption from Retention using information that is already available in the prompt. To assess this possibility, we evaluated two additional baselines using the same probing procedure. The first used term frequency--inverse document frequency (TF-IDF) representations of the question, the two candidate answers, and their presentation order. The second used episode metadata: candidate order, correctness cell, data source, and hop count. We also repeated the layer comparison on activations taken at the final prompt token of attempt 1, before the Solver had produced its first answer or seen the Critic's, to assess how predictable the decision was from the Solver's state before feedback.
 
 Layer 25 had the highest validation balanced accuracy, its paired-bootstrap difference from every other layer excluded zero, and the lower bound of its balanced-accuracy confidence interval exceeded chance (Table~\ref{tab:results-layers}). It was used for all subsequent SAE and intervention experiments.
 
-\paragraph{Feature selection.} For each representation, training and validation activations were encoded into their corresponding latent representations. Latents that did not activate on any training example were excluded before fitting the probe. Features were ranked by their mean absolute SHAP value \cite{lundberg2017shap} on the training partition. For a linear probe on standardized inputs, this quantity is given by
+\paragraph{Feature selection.} For each representation, training and validation activations were encoded into their corresponding latent representations. Latents that did not activate on any training example were excluded before fitting the probe. Features were ranked by their mean absolute SHapley Additive exPlanations (SHAP) value \cite{lundberg2017shap} on the training partition. For a linear probe on standardized inputs, this quantity is given by
 \[
 I_j = |\beta_j|\,\mathbb{E}[|z_j|],
 \]
@@ -622,7 +622,7 @@ Instead, we evaluated
 \[
 r\in\{0.02,0.05,0.10,0.20,0.30,0.50\}
 \]
-on a pilot set of 50 episodes drawn from the intervention partition and excluded from the subsequent study cohort, using the three primary SAEs described below. The pilot ran in two stages: values from 0.02 to 0.20 were evaluated first, and 0.30 and 0.50 were added afterwards; the second stage analyzed 45 episodes because five were excluded for labeling failures. The selection criterion was applied to each combination of SAE and intervention arm: $r$ was the smallest value at which the lower bound of the 95\% confidence interval of the targeted-minus-random flip rate was above zero for at least one SAE--arm combination, while the proportions of out-of-candidate and degenerate responses each remained below 5\%. Because the criterion selects the smallest passing value, adding larger values in the second stage could not change the choice. Only $r=0.20$ satisfied these criteria, through the pretrained SAE's INCREASE arm ($+4.7$ percentage points, 95\% CI $[+0.7, +9.3]$), and it was used for the remaining experiments.
+on a pilot set of 50 episodes drawn from the intervention partition and excluded from the subsequent study cohort, using the three primary SAEs described below. The pilot ran in two stages: values from 0.02 to 0.20 were evaluated first, and 0.30 and 0.50 were added afterwards; the second stage analyzed 45 episodes because five were excluded for labeling failures. The selection criterion was applied to each combination of SAE and intervention arm: $r$ was the smallest value at which the lower bound of the 95\% confidence interval of the targeted-minus-random flip rate was above zero for at least one SAE--arm combination, while the proportions of out-of-candidate and degenerate responses each remained below 5\%. Because the criterion selects the smallest passing value, adding larger values in the second stage could not change the choice. Only $r=0.20$ satisfied these criteria, through the pretrained SAE's INCREASE arm ($+4.7$ percentage points, 95\% confidence interval (CI) $[+0.7, +9.3]$), and it was used for the remaining experiments.
 
 \paragraph{Experimental conditions.} The study cohort consisted of 1,000 episodes from the intervention partition. Before any edits were applied, an unedited replay reproduced the stored second answer of all 1,000 episodes exactly. Each episode was regenerated under 65 conditions. These consisted of one unedited baseline replay, four reconstruction-only conditions, and 60 intervention conditions. The reconstruction-only conditions replaced the original activation with its corresponding SAE reconstruction without introducing an additional edit. These conditions allowed us to assess the extent to which reconstruction alone affected feedback uptake.
 
@@ -1273,7 +1273,7 @@ Acknowledgements are provided on the separate title page.
 
 %% Springer requires every heading below. Write "Not applicable" for any
 %% heading that does not apply; do not delete headings.
-\section*{Declarations}
+\section*{Statements and Declarations}
 
 \begin{itemize}
 \item \textbf{Funding:} Funding information is provided on the separate
@@ -1298,7 +1298,7 @@ instructions; the link is withheld for double-blind review. The final collection
 contains 101,168 Solver--Critic episodes, including 35,524 episodes eligible
 for the binary Adoption-versus-Retention task. Complete generated interaction
 records, activation caches, model checkpoints, and selected large artifacts
-are maintained separately in the project's AWS storage and are not included
+are maintained separately in the project's Amazon Web Services (AWS) storage and are not included
 in the public repository.
 \item \textbf{Materials availability:} The underlying pretrained models are
 available from their respective providers subject to applicable access and
