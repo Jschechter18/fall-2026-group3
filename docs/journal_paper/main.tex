@@ -158,7 +158,7 @@ repeated its original answer in 179 of 183 reviews, leaving too little
 disagreement to study feedback uptake. Subsequent comparisons showed that
 Qwen produced more independent reviews, motivating the final pairing.
 
-Each episode followed a fixed sequence. Gemma answered the question from the
+Each episode followed a fixed sequence (Figure~\ref{fig:agent-architecture}). Gemma answered the question from the
 supplied paragraphs to produce A1. Qwen answered independently without seeing
 A1, then compared its blind answer with A1 and returned an agree/disagree
 verdict, a recommended answer (C1), and an explanation. Gemma received A1 and
@@ -174,11 +174,11 @@ aliases. Correctness was recorded separately from feedback uptake.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{agent_architecture}
+\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{Fig1}
 \caption{Solver--Critic--Validator architecture for one episode. The Critic
 first answers without seeing A1 and then compares its answer with A1. Only its
 recommended answer, C1, is presented to the Solver on the second attempt; the
-Validator separately evaluates correctness against the reference answer.}
+Validator separately evaluates correctness against the reference answer}
 \label{fig:agent-architecture}
 \end{figure}
 
@@ -289,7 +289,7 @@ pretrained SAE and its decoder-adapted variant received raw activations without 
 
 \subsubsection{Custom sparse autoencoder}
 
-The custom $L_1$ SAE used an encoder with a rectified linear unit
+The custom $L_1$ SAE (Figure~\ref{fig:sae-architecture}) used an encoder with a rectified linear unit
 (ReLU) activation and a linear decoder:
 \begin{align}
 z_i
@@ -374,7 +374,7 @@ dictionary width $m$; sparsity weight $\lambda$; maximum epochs $E$; batch size 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.6\linewidth]{sae_architecture}
+\includegraphics[width=\linewidth]{Fig2}
 \caption{Custom $L_1$ SAE architecture. An activation vector of
 dimension $d=2{,}560$ is divided by the frozen training RMS,
 encoded into $m=12{,}888$ nonnegative latent features, and
@@ -473,7 +473,7 @@ validation activations $X_{\mathrm{val}}$; epochs $E$; batch size $B$; learning 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.75\linewidth]{gemma_scope_sae}
+\includegraphics[width=0.75\linewidth]{Fig3}
 \caption{Pretrained Gemma Scope 2 SAE and decoder-only adaptation.
 Raw activations of dimension $d=2{,}560$ are encoded into
 $m=16{,}384$ latent features using feature-specific JumpReLU
@@ -700,11 +700,12 @@ Figure~\ref{fig:results-candidate-order}.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.9\linewidth]{candidate_order_final}
-    \caption{Adoption rate among binary episodes by dataset source and
-    candidate presentation order. Points show rates and bars show 95\% Wilson
-    intervals. The Critic-first order increases Adoption on MuSiQue but
-    decreases it on the synthetic questions.}
+    \includegraphics[width=\linewidth]{Fig4}
+    \caption{Adoption rate among binary episodes by candidate presentation
+    order for (a) MuSiQue and (b) the synthetic questions. Points show rates,
+    bars show 95\% Wilson intervals, and the dashed line marks 50\%. The
+    Critic-first order increases Adoption on MuSiQue but decreases it on the
+    synthetic questions}
     \label{fig:results-candidate-order}
 \end{figure}
 
@@ -784,12 +785,12 @@ Figure~\ref{fig:results-prediction}.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{prediction_performance}
+    \includegraphics[width=\linewidth]{Fig5}
     \caption{Validation balanced accuracy for predicting Adoption versus
     Retention. Error bars are family-level bootstrap 95\% confidence
     intervals; the dashed line marks chance. Sparse representations
     contained predictive information beyond the baselines, but none
-    outperformed raw Layer~25 activations.}
+    outperformed raw Layer~25 activations}
     \label{fig:results-prediction}
 \end{figure}
 
@@ -845,13 +846,13 @@ the Solver's generated answers would change.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.9\linewidth]{feature_selection_causal_proxy_effects}
+    \includegraphics[width=\linewidth]{Fig6}
     \caption{Offline ablation on validation activations: change in the
     readout probe's predicted acceptance when the ten selected features
     (targeted) or matched random features are ablated, relative to the same
     representation without ablation. Bars are family-clustered bootstrap 95\%
     confidence intervals. These are probe-level effects and do not by
-    themselves establish changes in generated Solver answers.}
+    themselves establish changes in generated Solver answers}
     \label{fig:results-feature-ablation}
 \end{figure}
 
@@ -962,14 +963,15 @@ were more causally effective than another's.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{causal_effects_final}
+    \includegraphics[width=\linewidth]{Fig7}
     \caption{Targeted-minus-random changes in decision-flip rate for the nine
     prespecified causal tests. Error bars are unadjusted paired 95\% confidence
-    intervals; orange markers identify the four comparisons whose one-sided
-    $p$-values survived Holm correction across the nine tests. Excluding zero
-    in an interval is therefore not itself the multiplicity-adjusted
-    significance decision. Effects were positive but small and depended on the
-    SAE representation and intervention direction.}
+    intervals; filled markers identify the four comparisons whose one-sided
+    $p$-values survived Holm correction across the nine tests, and hollow
+    markers the five that did not. Excluding zero in an interval is therefore
+    not itself the multiplicity-adjusted significance decision. Effects were
+    positive but small and depended on the SAE representation and intervention
+    direction}
     \label{fig:results-causal}
 \end{figure}
 
@@ -986,11 +988,12 @@ points for the same three arms.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{intervention_out_rate}
+    \includegraphics[width=\linewidth]{Fig8}
     \caption{Share of regenerated answers labeled Out, matching neither
-    candidate, under targeted and matched random edits ($n=983$, $r=0.20$).
-    Random rates pool three draws per episode. ``Raw axes'' are edits along
-    the ten selected raw coordinate axes.}
+    candidate, under targeted edits (solid bars) and matched random edits
+    (hatched bars) in the (a) decrease, (b) increase, and (c) both arms
+    ($n=983$, $r=0.20$). Random rates pool three draws per episode. ``Raw
+    axes'' are edits along the ten selected raw coordinate axes}
     \label{fig:results-out-rate}
 \end{figure}
 
@@ -1000,13 +1003,15 @@ across the nine SAE rows (Figure~\ref{fig:results-directional}).
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{intervention_directional_strata}
+    \includegraphics[width=\linewidth]{Fig9}
     \caption{Targeted-minus-random flip rates separated by the Solver's stored
-    decision. In each panel, ``decrease'' weakens the features of the stored
-    decision, ``increase'' strengthens those of the opposite decision, and
-    ``both'' does both. Bars are paired bootstrap 95\% confidence intervals;
-    filled markers survive Holm correction across each SAE's six rows. This
-    analysis is secondary to the pooled prespecified tests.}
+    decision: (a) Adoption pushed toward Retention and (b) Retention pushed
+    toward Adoption. In each panel, ``decrease'' weakens the features of the
+    stored decision, ``increase'' strengthens those of the opposite decision,
+    and ``both'' does both. Bars are paired bootstrap 95\% confidence
+    intervals; filled markers survive Holm correction across each SAE's six
+    rows, and hollow markers do not. This analysis is secondary to the pooled
+    prespecified tests}
     \label{fig:results-directional}
 \end{figure}
 
@@ -1325,7 +1330,14 @@ scientific claims, results, references, and final text.
 %% Appendices (delete the environment if none are needed)
 %%=====================================================================%%
 \clearpage
+%% NCA: appendix figures continue the main-text numbering (Fig. 10, not
+%% Fig. A1). The class resets the figure counter and prefixes the appendix
+%% letter, so save the count here and restore it inside the environment.
+\newcounter{mainfigures}
+\setcounter{mainfigures}{\value{figure}}
 \begin{appendices}
+\setcounter{figure}{\value{mainfigures}}
+\renewcommand{\thefigure}{\arabic{figure}}
 
 \section{Pipeline and dataset visuals}\label{secA1}
 
@@ -1418,7 +1430,7 @@ reports the integrity audit of the MuSiQue source files.
 are partitioned by question family, run through the Solver--Critic interaction,
 and labeled after the Solver's second response. The resulting activations and
 labels feed layer selection, SAE training, feature selection, and causal
-intervention.}
+intervention}
 \label{fig:appendix-pipeline-overview}
 \end{figure}
 

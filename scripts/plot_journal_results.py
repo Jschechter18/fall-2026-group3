@@ -7,6 +7,12 @@ baselines from the final layer-selection runs, the causal forest from
 --causal-table, and the offline-ablation, directional and Out-rate figures from
 the feature-selection and intervention runs.  This script intentionally does
 not use the older pilot ``candidate_order_adoption`` figure.
+
+Figures follow the Neural Computing and Applications artwork rules: each is
+drawn at the manuscript's text width (FIG_W) and included at \\linewidth, so the
+point sizes below are the printed sizes (8-9 pt); multi-panel figures label
+their parts (a), (b), (c); significance is shown by marker fill and bar hatching
+as well as color; files are named FigN.pdf after their number in the paper.
 """
 
 import argparse
@@ -62,10 +68,17 @@ BLUE = "#2f6fbb"
 ORANGE = "#d65a31"
 GRAY = "#8a8f98"
 
+# The sn-jnl text width is 372 pt. Figures are drawn at that width and placed
+# at \linewidth, so font sizes here are the sizes on the printed page.
+FIG_W = 372 / 72
+TICK_PT = 8
+LABEL_PT = 9
+NOTE_PT = 8
+
 
 def finish(ax, *, xlabel: str, xlim=None, xticks=None):
-    ax.set_xlabel(xlabel, color=INK)
-    ax.tick_params(axis="both", colors=INK, labelsize=9, length=0)
+    ax.set_xlabel(xlabel, color=INK, fontsize=LABEL_PT)
+    ax.tick_params(axis="both", colors=INK, labelsize=TICK_PT, length=0)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     for side in ("top", "right", "left"):
@@ -92,30 +105,30 @@ def candidate_order():
             "Critic first": (45.1, 44.2, 46.1, 10878),
         },
     }
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.0), sharey=True)
-    for ax, (source, source_rows) in zip(axes, rows.items()):
+    fig, axes = plt.subplots(1, 2, figsize=(FIG_W, 2.5), sharey=True)
+    for ax, letter, (source, source_rows) in zip(axes, "ab", rows.items()):
         for x, (order, (rate, lo, hi, n)) in enumerate(source_rows.items()):
             color = BLUE if order == "A1 first" else ORANGE
             ax.errorbar(x, rate, yerr=[[rate - lo], [hi - rate]], fmt="o",
-                        color=color, ecolor=color, capsize=4, markersize=6,
-                        linewidth=1.8)
+                        color=color, ecolor=color, capsize=4, markersize=5,
+                        linewidth=1.5)
             ax.annotate(f"{rate:.1f}%", (x, rate), xytext=(0, 9),
-                        textcoords="offset points", ha="center", fontsize=8,
+                        textcoords="offset points", ha="center", fontsize=NOTE_PT,
                         color=INK)
         ax.axhline(50, color=MUTED, linestyle=(0, (4, 3)), linewidth=1)
-        ax.set_title(source, loc="left", fontsize=10, color=INK)
+        ax.set_title(f"({letter}) {source}", loc="left", fontsize=LABEL_PT, color=INK)
         ax.set_xticks([0, 1], ["A1 first", "Critic first"])
         ax.set_ylim(40, 62)
         finish(ax, xlabel="Candidate presentation order", xlim=(-0.45, 1.45),
                xticks=[0, 1])
-    axes[0].set_ylabel("Adoption rate (%)", color=INK)
+    axes[0].set_ylabel("Adoption rate (%)", color=INK, fontsize=LABEL_PT)
     handles = [
         plt.Line2D([], [], marker="o", linestyle="", color=BLUE, label="A1 first"),
         plt.Line2D([], [], marker="o", linestyle="", color=ORANGE, label="Critic first"),
     ]
-    axes[1].legend(handles=handles, frameon=False, fontsize=8, loc="lower right")
+    axes[1].legend(handles=handles, frameon=False, fontsize=NOTE_PT, loc="lower left")
     fig.tight_layout(w_pad=1.2)
-    fig.savefig(OUT / "candidate_order_final.pdf", bbox_inches="tight")
+    fig.savefig(OUT / "Fig4.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -142,17 +155,17 @@ def prediction():
         ("Metadata baseline", _layer_row(LAYER_COMPARISON, "metadata_baseline"), "#b7bcc5"),
     ]
     y = np.arange(len(rows))[::-1]
-    fig, ax = plt.subplots(figsize=(6.8, 3.4))
+    fig, ax = plt.subplots(figsize=(FIG_W, 2.8))
     for yi, (_, (value, low, high), color) in zip(y, rows):
         ax.errorbar(value, yi, xerr=[[value - low], [high - value]],
                     fmt="o", color=color, ecolor=color, capsize=4,
-                    markersize=6, linewidth=1.8)
+                    markersize=5, linewidth=1.5)
     ax.set_yticks(y, [label for label, *_ in rows])
     ax.axvline(0.5, color=MUTED, linestyle=(0, (4, 3)), linewidth=1)
     finish(ax, xlabel="Validation balanced accuracy", xlim=(0.45, 0.88),
            xticks=[0.5, 0.6, 0.7, 0.8, 0.85])
     fig.tight_layout()
-    fig.savefig(OUT / "prediction_performance.pdf", bbox_inches="tight")
+    fig.savefig(OUT / "Fig5.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -205,15 +218,17 @@ def _read_column(source: Path, column: str):
 def causal(source: Path):
     rows = load_causal_rows(source)
     y = np.arange(len(rows))[::-1]
-    fig, ax = plt.subplots(figsize=(7.0, 4.4))
+    fig, ax = plt.subplots(figsize=(FIG_W, 3.6))
     for yi, (sae, arm, delta, low, high, p) in zip(y, rows):
+        # Significance is carried by marker fill (filled vs hollow) as well as
+        # color, so it survives grayscale printing and color-vision deficiency.
         significant = p < 0.05
         color = ORANGE if significant else BLUE
         ax.errorbar(delta, yi, xerr=[[delta - low], [high - delta]], fmt="o",
                     color=color, ecolor=color, capsize=3, markersize=5,
-                    linewidth=1.6)
+                    linewidth=1.4, markerfacecolor=color if significant else "white")
         ax.annotate(f"p={p:.3f}", (high, yi), xytext=(5, 0),
-                    textcoords="offset points", va="center", fontsize=7.5,
+                    textcoords="offset points", va="center", fontsize=NOTE_PT,
                     color=INK)
     labels = [f"{sae}: {arm}" for sae, arm, *_ in rows]
     ax.set_yticks(y, labels)
@@ -224,13 +239,13 @@ def causal(source: Path):
         plt.Line2D([], [], marker="o", linestyle="", color=ORANGE,
                    label="Holm-significant"),
         plt.Line2D([], [], marker="o", linestyle="", color=BLUE,
-                   label="Not significant"),
+                   markerfacecolor="white", label="Not significant"),
     ]
-    ax.legend(handles=handles, frameon=False, fontsize=8, ncol=2,
-              loc="lower center", bbox_to_anchor=(0.5, -0.18),
+    ax.legend(handles=handles, frameon=False, fontsize=NOTE_PT, ncol=2,
+              loc="upper center", bbox_to_anchor=(0.5, -0.17),
               columnspacing=1.0, handletextpad=0.3)
     fig.tight_layout(rect=[0, 0.08, 1, 1])
-    fig.savefig(OUT / "causal_effects_final.pdf", bbox_inches="tight")
+    fig.savefig(OUT / "Fig7.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -260,19 +275,20 @@ def feature_ablation():
     if len(rows) != 8:
         raise ValueError(f"Expected 8 ablation rows in {ABLATION_TABLE}, found {len(rows)}")
     y = np.arange(len(rows))[::-1]
-    fig, ax = plt.subplots(figsize=(6.8, 3.4))
+    fig, ax = plt.subplots(figsize=(FIG_W, 3.2))
     for yi, (_, kind, delta, low, high) in zip(y, rows):
         color = ORANGE if kind == "targeted" else GRAY
         ax.errorbar(delta, yi, xerr=[[delta - low], [high - delta]], fmt="o",
-                    color=color, ecolor=color, capsize=3, markersize=5, linewidth=1.6)
+                    color=color, ecolor=color, capsize=3, markersize=5, linewidth=1.4)
         ax.annotate(f"{delta:+.1f}", (delta, yi), xytext=(0, 7),
-                    textcoords="offset points", ha="center", fontsize=7.5, color=INK)
+                    textcoords="offset points", ha="center", fontsize=NOTE_PT, color=INK,
+                    bbox=dict(facecolor="white", edgecolor="none", pad=0.6))
     ax.set_yticks(y, [f"{name}: {kind}" for name, kind, *_ in rows])
     ax.axvline(0, color=MUTED, linewidth=1)
-    finish(ax, xlabel="Change in probe-predicted acceptance vs. no ablation (percentage points)",
+    finish(ax, xlabel="Change in probe-predicted acceptance vs. no ablation\n(percentage points)",
            xlim=(-44, 4), xticks=[-40, -30, -20, -10, 0])
     fig.tight_layout()
-    fig.savefig(OUT / "feature_selection_causal_proxy_effects.pdf", bbox_inches="tight")
+    fig.savefig(OUT / "Fig6.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -293,8 +309,8 @@ def directional():
     # Arms keep the same order in both strata (decrease the stored decision's
     # features, increase the opposite decision's, both), so the panels share
     # one set of row labels.
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.6), sharex=True, sharey=True)
-    for ax, (stratum, rows) in zip(axes, panels.items()):
+    fig, axes = plt.subplots(1, 2, figsize=(FIG_W, 3.4), sharex=True, sharey=True)
+    for ax, letter, (stratum, rows) in zip(axes, "ab", panels.items()):
         if len(rows) != 9:
             raise ValueError(f"Expected 9 rows for {stratum} in {source}, found {len(rows)}")
         y = np.arange(len(rows))[::-1]
@@ -303,19 +319,25 @@ def directional():
             ax.errorbar(delta, yi, xerr=[[delta - low], [high - delta]], fmt="o",
                         color=color, ecolor=color, capsize=3, markersize=5,
                         linewidth=1.4, markerfacecolor=color if p < 0.05 else "white")
-        ax.set_yticks(y, [f"{name}: {arm.split()[0]}" for name, arm, *_ in rows], fontsize=8)
+        ax.set_yticks(y, [f"{name}: {arm.split()[0]}" for name, arm, *_ in rows])
         ax.axvline(0, color=MUTED, linewidth=1)
-        ax.set_title(f"{stratum.capitalize()} (n = {rows[0][2]})", loc="left",
-                     fontsize=9, color=INK)
-        finish(ax, xlabel="Targeted minus random (pp)", xlim=(-4.5, 7), xticks=[-4, -2, 0, 2, 4, 6])
+        ax.set_title(f"({letter}) {stratum.capitalize()}\nn = {rows[0][2]}", loc="left",
+                     fontsize=LABEL_PT, color=INK)
+        finish(ax, xlabel="", xlim=(-4.5, 7), xticks=[-4, -2, 0, 2, 4, 6])
     handles = [
         plt.Line2D([], [], marker="o", linestyle="", color=INK, label="Holm-significant (within SAE)"),
         plt.Line2D([], [], marker="o", linestyle="", color=INK, markerfacecolor="white",
                    label="Not significant"),
     ]
-    fig.legend(handles=handles, frameon=False, fontsize=8, ncol=2, loc="lower center")
-    fig.tight_layout(rect=[0, 0.06, 1, 1], w_pad=1.0)
-    fig.savefig(OUT / "intervention_directional_strata.pdf", bbox_inches="tight")
+    fig.tight_layout(rect=[0, 0.12, 1, 1], w_pad=1.0)
+    # One x-axis label centered under both panels, then the legend below it.
+    left = axes[0].get_position().x0
+    right = axes[1].get_position().x1
+    fig.text((left + right) / 2, 0.075, "Targeted minus random flip rate (percentage points)",
+             ha="center", va="center", fontsize=LABEL_PT, color=INK)
+    fig.legend(handles=handles, frameon=False, fontsize=NOTE_PT, ncol=2, loc="lower center",
+               bbox_to_anchor=((left + right) / 2, -0.01))
+    fig.savefig(OUT / "Fig9.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -332,24 +354,29 @@ def out_rate():
                 100 * int(raw["out"]) / total)
     names = ["L1", "Pretrained", "Decoder-adapted", "Top-10 raw axes"]
     arms = ["decrease", "increase", "both"]
-    fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.8), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(FIG_W, 2.6), sharey=True)
     x = np.arange(len(names))
     width = 0.38
-    for ax, arm in zip(axes, arms):
-        for offset, kind, color in [(-width / 2, "random", GRAY), (width / 2, "targeted", BLUE)]:
+    # Random bars are hatched so the two edit types differ by pattern as well
+    # as by color.
+    styles = [(-width / 2, "random", "#c4c8ce", "////"), (width / 2, "targeted", BLUE, None)]
+    for ax, letter, arm in zip(axes, "abc", arms):
+        for offset, kind, color, hatch in styles:
             values = [rates[(name, arm, kind)] for name in names]
-            ax.bar(x + offset, values, width, color=color, label=f"{kind} edit")
-        ax.set_title(f"{arm.capitalize()} arm", loc="left", fontsize=9, color=INK)
-        ax.set_xticks(x, ["L1", "Pre-\ntrained", "Decoder-\nadapted", "Raw\naxes"], fontsize=8)
-        ax.tick_params(axis="both", colors=INK, labelsize=8, length=0)
+            ax.bar(x + offset, values, width, color=color, label=f"{kind} edit",
+                   hatch=hatch, edgecolor=MUTED if hatch else color, linewidth=0.6)
+        ax.set_title(f"({letter}) {arm.capitalize()} arm", loc="left", fontsize=LABEL_PT, color=INK)
+        ax.set_xticks(x, ["L1", "Pretrained", "Decoder-adapted", "Raw axes"],
+                      rotation=40, ha="right", rotation_mode="anchor")
+        ax.tick_params(axis="both", colors=INK, labelsize=TICK_PT, length=0)
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         ax.set_axisbelow(True)
         for side in ("top", "right", "left"):
             ax.spines[side].set_visible(False)
-    axes[0].set_ylabel("Answers labeled Out (%)", color=INK)
-    axes[0].legend(frameon=False, fontsize=8, loc="upper left")
-    fig.tight_layout(w_pad=1.0)
-    fig.savefig(OUT / "intervention_out_rate.pdf", bbox_inches="tight")
+    axes[0].set_ylabel("Answers labeled Out (%)", color=INK, fontsize=LABEL_PT)
+    axes[0].legend(frameon=False, fontsize=NOTE_PT, loc="upper left")
+    fig.tight_layout(w_pad=0.6)
+    fig.savefig(OUT / "Fig8.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
