@@ -1,0 +1,75 @@
+%% Title page for the Neural Computing and Applications submission.
+%%
+%% NCA reviews double-blind, so author names, affiliations, acknowledgements,
+%% funding and other disclosures live here, NOT in main.tex. Upload the PDF
+%% of this file as the separate "Title Page" in Editorial Manager.
+%%
+%% Build (from this directory):
+%%   latexmk -pdf -interaction=nonstopmode -halt-on-error title_page.tex
+%%
+%% After acceptance, copy the author block and the declarations below back
+%% into main.tex for the camera-ready version.
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage{amsmath}% the class calls \allowdisplaybreaks at \begin{document}
+\usepackage{xurl}%
+
+\raggedbottom
+
+\begin{document}
+
+%%=====================================================================%%
+%% Title and authors (\author* marks the corresponding author)
+%%=====================================================================%%
+\title[Adopt or Retain?]{Adopt or Retain? Testing Sparse Autoencoder Features
+as Explanations of Feedback Uptake in a Language Model}
+
+\author*[1]{\fnm{Joshua} \sur{Schechter}}\email{j.schechter@gwu.edu}
+\author[1]{\fnm{Israel} \sur{Omoniyi}}\email{o.israel@gwu.edu}
+\author[1]{\fnm{Raye Hazel} \sur{Oji}}\email{r.oji@gwu.edu}
+\author[1]{\fnm{Amir} \sur{Jafari}}\email{ajafari@gwu.edu}
+
+\affil[1]{\orgdiv{Data Science Program}, \orgname{The George Washington
+University}, \orgaddress{\city{Washington}, \state{DC}, \country{USA}}}
+
+\maketitle
+
+%%=====================================================================%%
+%% Identifying statements removed from the anonymized manuscript
+%%=====================================================================%%
+\backmatter
+
+\bmhead{Acknowledgements}
+
+We acknowledge the Data Science Program at The George Washington University
+for providing the academic environment in which this work was developed.
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding:} This research was conducted as part of the Data
+Science Capstone at The George Washington University. The project used
+in-kind computational support through the university's academic Amazon Web
+Services environment, including Amazon Bedrock for Claude API calls and AWS
+EC2 and Amazon S3 for distributed computation and artifact storage. No
+separate external grant or award number is reported.
+\item \textbf{Competing interests:} The authors declare that they have no
+relevant financial or non-financial competing interests.
+\item \textbf{Data and code availability:} The project repository, withheld
+from the anonymized manuscript, is
+\url{https://github.com/Jschechter18/fall-2026-group3}.
+\item \textbf{Author contribution:} Joshua Schechter contributed to
+conceptualization, research methodology, sparse autoencoder development,
+software integration, project coordination, and manuscript preparation.
+Israel Omoniyi contributed to Solver--Critic pipeline development, data
+collection and processing, behavioral-label validation, human-label auditing,
+experimental documentation, analysis, visualization, and manuscript
+preparation. Raye Hazel Oji contributed to experimental methodology,
+synthetic-question generation, prediction probes, feature selection, causal
+intervention design, statistical analysis, and manuscript preparation. Amir
+Jafari supervised the research and reviewed the manuscript. Joshua Schechter,
+Israel Omoniyi, and Raye Hazel Oji participated in the human annotation
+audit.
+\end{itemize}
+
+\end{document}

@@ -56,15 +56,9 @@
 \title[Adopt or Retain?]{Adopt or Retain? Testing Sparse Autoencoder Features
 as Explanations of Feedback Uptake in a Language Model}
 
-%% Mark the corresponding author with \author* (exactly one).
-%% TODO: corresponding author not yet decided; mark them with \author*.
-\author[1]{\fnm{Joshua} \sur{Schechter}}\email{j.schechter@gwu.edu}
-\author[1]{\fnm{Israel} \sur{Omoniyi}}\email{o.israel@gwu.edu}
-\author[1]{\fnm{Raye Hazel} \sur{Oji}}\email{r.oji@gwu.edu}
-\author[1]{\fnm{Amir} \sur{Jafari}}\email{ajafari@gwu.edu}
-
-\affil[1]{\orgdiv{Data Science Program}, \orgname{The George Washington
-University}, \orgaddress{\city{Washington}, \state{DC}, \country{USA}}}
+%% ANONYMIZED for NCA's double-blind review. Authors, affiliations, the
+%% corresponding author, acknowledgements, funding and author contributions
+%% are in title_page.tex; restore them from there for the camera-ready version.
 
 %%=====================================================================%%
 %% Abstract and keywords
@@ -1275,20 +1269,15 @@ scales.
 
 \bmhead{Acknowledgements}
 
-We acknowledge the Data Science Program at The George Washington University
-for providing the academic environment in which this work was developed.
+Acknowledgements are provided on the separate title page.
 
 %% Springer requires every heading below. Write "Not applicable" for any
 %% heading that does not apply; do not delete headings.
 \section*{Declarations}
 
 \begin{itemize}
-\item \textbf{Funding:} This research was conducted as part of the Data
-Science Capstone at The George Washington University. The project used
-in-kind computational support through the university's academic Amazon Web
-Services environment, including Amazon Bedrock for Claude API calls and AWS
-EC2 and Amazon S3 for distributed computation and artifact storage. No
-separate external grant or award number is reported.
+\item \textbf{Funding:} Funding information is provided on the separate
+title page.
 \item \textbf{Competing interests:} The authors declare that they have no
 relevant financial or non-financial competing interests.
 \item \textbf{Ethics approval and consent to participate:} This study used
@@ -1305,8 +1294,7 @@ MuSiQue benchmark, loaded from Hugging Face at a pinned revision; the original
 MuSiQue files are not stored in this repository. The project repository
 contains the synthetic-data generation and labeling protocols, derived labels,
 experiment summaries, statistical results, figures, and reproducibility
-instructions:
-\url{https://github.com/Jschechter18/fall-2026-group3}. The final collection
+instructions; the link is withheld for double-blind review. The final collection
 contains 101,168 Solver--Critic episodes, including 35,524 episodes eligible
 for the binary Adoption-versus-Retention task. Complete generated interaction
 records, activation caches, model checkpoints, and selected large artifacts
@@ -1319,20 +1307,11 @@ separately from the public repository.
 \item \textbf{Code availability:} The source code for distributed
 Solver--Critic collection, Claude-based labeling, activation extraction,
 sparse autoencoder training, prediction probes, feature selection, and causal
-interventions is available at
-\url{https://github.com/Jschechter18/fall-2026-group3}. The repository also
+interventions is available in the project repository, whose link is withheld for
+double-blind review. The repository also
 contains experimental run records and reproduction instructions.
-\item \textbf{Author contribution:} Joshua Schechter contributed to
-conceptualization, research methodology, sparse autoencoder development,
-software integration, project coordination, and manuscript preparation. Israel Omoniyi contributed to Solver--Critic pipeline
-development, data collection and processing, behavioral-label validation,
-human-label auditing, experimental documentation, analysis, visualization,
-and manuscript preparation. Raye Hazel Oji contributed to
-experimental methodology, synthetic-question generation, prediction probes,
-feature selection, causal intervention design, statistical analysis, and
-manuscript preparation. Amir Jafari supervised the research and reviewed
-the manuscript. Joshua Schechter, Israel Omoniyi, and Raye Hazel Oji
-participated in the human annotation audit.
+\item \textbf{Author contribution:} Author contributions are provided on the
+separate title page.
 \item \textbf{Declaration of generative AI use:} Gemma 3 was used as the
 Solver, Qwen3 as the Critic, and Claude models accessed through Amazon Bedrock
 were used for synthetic-question generation, automated behavioral labeling,
