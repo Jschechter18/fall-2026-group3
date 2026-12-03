@@ -1295,16 +1295,20 @@ participate were therefore not applicable.
 computational experiments and annotations of model-generated outputs rather
 than identifiable participant information.
 \item \textbf{Data availability:} The study uses the publicly available
-MuSiQue benchmark, loaded from Hugging Face at a pinned revision; the original
-MuSiQue files are not stored in this repository. The project repository
+MuSiQue benchmark \cite{trivedi2022musique}, obtained from the Hugging Face
+dataset \texttt{dgslibisey/MuSiQue} at revision
+\texttt{c8f4f8c9465fb69d31a8eae894c3fd509c4ca321}; the original MuSiQue files
+are not redistributed in the project repository. The project repository
 contains the synthetic-data generation and labeling protocols, derived labels,
 experiment summaries, statistical results, figures, and reproducibility
 instructions; the link is withheld for double-blind review. The final collection
 contains 101,168 Solver--Critic episodes, including 35,524 episodes eligible
-for the binary Adoption-versus-Retention task. Complete generated interaction
-records, activation caches, model checkpoints, and selected large artifacts
-are maintained separately in the project's Amazon Web Services (AWS) storage and are not included
-in the public repository.
+for the binary Adoption-versus-Retention task. The synthetic question set, the
+complete generated interaction records, activation caches, and model
+checkpoints are not publicly available because they are held in institutional
+Amazon Web Services storage that is not publicly accessible. The
+synthetic-question generation scripts and prompts are included in the project
+repository, so a comparable question set can be regenerated.
 \item \textbf{Materials availability:} The underlying pretrained models are
 available from their respective providers subject to applicable access and
 licensing conditions. Large checkpoints and activation artifacts are stored
