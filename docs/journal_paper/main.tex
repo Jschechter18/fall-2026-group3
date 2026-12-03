@@ -13,15 +13,15 @@
 %%=====================================================================%%
 %% Document class
 %%   pdflatex          required by Springer's submission systems
-%%   sn-mathphys-num   numbered citations [1]; the class picks the
-%%                     matching .bst file, so do NOT add \bibliographystyle
+%%   sn-basic          Springer Basic reference list, as NCA's guidelines
+%%                     require; the class picks sn-basic.bst, so do NOT
+%%                     add \bibliographystyle
+%%   Numbered          keeps citations numbered in square brackets [1]
+%%                     (without it, sn-basic switches to author-year)
 %%   lineno            add for line numbers in the margin (review copies)
 %%   referee           add for double line spacing
-%% Other reference styles: sn-basic, sn-mathphys-ay, sn-vancouver-num,
-%% sn-vancouver-ay, sn-apa, sn-chicago, sn-aps, sn-nature.
-%% TODO: confirm NCA's required reference style in its author guidelines.
 %%=====================================================================%%
-\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
 
 %%%% Packages (the class already loads hyperref and natbib)
 \usepackage{graphicx}%
