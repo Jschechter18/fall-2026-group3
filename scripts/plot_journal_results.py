@@ -5,8 +5,12 @@ Candidate-order values and the SAE probe scores are transcribed from
 Everything else is read from the versioned run files below: the probe
 baselines from the final layer-selection runs, the causal forest from
 --causal-table, and the offline-ablation, directional and Out-rate figures from
-the feature-selection and intervention runs.  This script intentionally does
-not use the older pilot ``candidate_order_adoption`` figure.
+the feature-selection and intervention runs.  The causal forest's raw-axis
+control rows have no table in the run, so they are computed from the run's
+labeled rows with the same paired test that produced --causal-table (checked
+against it before plotting); this needs the project package, so run the script
+in the ``capstone`` environment.  This script intentionally does not use the
+older pilot ``candidate_order_adoption`` figure.
 
 Figures follow the Neural Computing and Applications artwork rules: each is
 drawn at the manuscript's text width (FIG_W) and included at \\linewidth, so the
@@ -17,6 +21,7 @@ as well as color; files are named FigN.pdf after their number in the paper.
 
 import argparse
 import csv
+import json
 from pathlib import Path
 
 import matplotlib
@@ -24,6 +29,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+
+from mas_sae.intervention.analysis import tables  # noqa: E402
+from mas_sae.intervention.experiment.config import Analysis  # noqa: E402
 
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "journal_paper"
@@ -215,10 +223,53 @@ def _read_column(source: Path, column: str):
         return [row[column] for row in csv.DictReader(handle)]
 
 
+def load_raw_axis_rows(source: Path, primary_rows):
+    """Targeted-minus-random flip rate for the raw-axis control edits, strata pooled.
+
+    The run tabulates raw axes only by stratum (table_1), so the pooled effects are
+    recomputed from the run's labeled rows with ``tables.Outcomes``, the code that
+    wrote --causal-table. Its nine primary rows are recomputed first and must match
+    that table, so the raw-axis intervals come from the same bootstrap. No Holm
+    correction: the raw axes are outside the primary family.
+    """
+    merge = source.parent
+    summary = json.loads((merge / "summary.json").read_text())
+    labeled = [json.loads(line) for line in (merge / "labeled_rows.jsonl").open()]
+    n_draws = 1 + max(r["draw"] for r in labeled if r["source"] == "random")
+    outcomes = tables.Outcomes(labeled, summary["edit_size"], n_draws,
+                               Analysis(**summary["analysis_plan"]))
+    episodes = outcomes.episodes()
+    if len(episodes) != 983:
+        raise ValueError(f"Expected 983 analysed episodes in {merge}, found {len(episodes)}")
+
+    def pooled(representation, arm):
+        test = outcomes.test(outcomes.targeted(representation, arm, episodes),
+                             outcomes.random(representation, arm, episodes), "greater")
+        low, high = test["ci95_pp"]
+        return round(test["delta_pp"], 1), round(low, 1), round(high, 1)
+
+    run_names = {"L1": "L1 SAE", "Pretrained": "Pretrained SAE",
+                 "Decoder-adapted": "Fine-tuned decoder"}
+    for sae, arm, delta, low, high, _ in primary_rows:
+        if pooled(run_names[sae], arm) != (delta, low, high):
+            raise ValueError(f"Recomputed {sae} {arm} does not match {source}")
+    return [("Raw axes", arm, *pooled("Raw activations", arm))
+            for arm in ("decrease", "increase", "both")]
+
+
 def causal(source: Path):
     rows = load_causal_rows(source)
-    y = np.arange(len(rows))[::-1]
-    fig, ax = plt.subplots(figsize=(FIG_W, 3.6))
+    raw_rows = load_raw_axis_rows(source, rows)
+    # The raw-axis rows sit below a divider, one row-gap apart from the nine
+    # primary tests, so they do not read as members of the Holm family.
+    y_raw = np.arange(len(raw_rows))[::-1]
+    y = y_raw.max() + 2 + np.arange(len(rows))[::-1]
+    fig, ax = plt.subplots(figsize=(FIG_W, 4.3))
+    for yi, (_, arm, delta, low, high) in zip(y_raw, raw_rows):
+        ax.errorbar(delta, yi, xerr=[[delta - low], [high - delta]], fmt="s",
+                    color=GRAY, ecolor=GRAY, capsize=3, markersize=5,
+                    linewidth=1.4)
+    ax.axhline(y_raw.max() + 1, color=MUTED, linewidth=0.6, linestyle=":")
     for yi, (sae, arm, delta, low, high, p) in zip(y, rows):
         # Significance is carried by marker fill (filled vs hollow) as well as
         # color, so it survives grayscale printing and color-vision deficiency.
@@ -230,18 +281,20 @@ def causal(source: Path):
         ax.annotate(f"p={p:.3f}", (high, yi), xytext=(5, 0),
                     textcoords="offset points", va="center", fontsize=NOTE_PT,
                     color=INK)
-    labels = [f"{sae}: {arm}" for sae, arm, *_ in rows]
-    ax.set_yticks(y, labels)
+    labels = [f"{label}: {arm}" for label, arm, *_ in rows + raw_rows]
+    ax.set_yticks(np.concatenate([y, y_raw]), labels)
     ax.axvline(0, color=MUTED, linewidth=1)
     finish(ax, xlabel="Targeted minus random flip rate (percentage points)",
-           xlim=(-2.5, 5.6), xticks=[-2, 0, 2, 4])
+           xlim=(-2.5, 6.5), xticks=[-2, 0, 2, 4, 6])
     handles = [
         plt.Line2D([], [], marker="o", linestyle="", color=ORANGE,
                    label="Holm-significant"),
         plt.Line2D([], [], marker="o", linestyle="", color=BLUE,
                    markerfacecolor="white", label="Not significant"),
+        plt.Line2D([], [], marker="s", linestyle="", color=GRAY,
+                   label="Raw-axis control"),
     ]
-    ax.legend(handles=handles, frameon=False, fontsize=NOTE_PT, ncol=2,
+    ax.legend(handles=handles, frameon=False, fontsize=NOTE_PT, ncol=3,
               loc="upper center", bbox_to_anchor=(0.5, -0.17),
               columnspacing=1.0, handletextpad=0.3)
     fig.tight_layout(rect=[0, 0.08, 1, 1])

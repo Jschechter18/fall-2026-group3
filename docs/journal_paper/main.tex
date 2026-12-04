@@ -65,7 +65,7 @@ as Explanations of Feedback Uptake in a Language Model}
 %% TODO: check NCA's abstract word limit and keyword count.
 %%=====================================================================%%
 \abstract{
-    Language models increasingly revise answers after other models' feedback, but behavior alone cannot show why a model adopts or retains it. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. A Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing both. An LLM judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels); we analyzed Adoption and Retention. We encoded the Solver's Layer 25 residual stream with a custom $L_1$ SAE, a frozen Gemma Scope 2 SAE, and its decoder-adapted variant. Validation probes on raw activations reached 0.843 balanced accuracy, against 0.773 for the $L_1$ SAE and 0.706 for the pretrained SAEs. On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in four of nine Holm-corrected tests, by 1.6 to 2.5 points, all from the two pretrained SAEs, sharing one feature set. Most flips were fluent switches between candidates; on MuSiQue, the effect concentrated post hoc where the Solver was uncertain. Equal-size edits along the top ten raw coordinate axes had larger effects, but the suppression edit left 10.1\% of answers outside both candidates. The selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to describe, produced no effect surviving correction. SAEs' selected features offered less disruptive intervention targets, but not better prediction or a readable mechanism of feedback uptake.
+    Language models increasingly revise answers after other models' feedback, but behavior alone cannot show why a model adopts or retains it. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. A Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing both. An LLM judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels); we analyzed Adoption and Retention. We encoded the Solver's Layer 25 residual stream with a custom $L_1$ SAE, a frozen Gemma Scope 2 SAE, and its decoder-adapted variant. Validation probes on raw activations reached 0.843 balanced accuracy, against 0.773 for the $L_1$ SAE and 0.706 for the pretrained SAEs. On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in four of nine Holm-corrected tests, by 1.6 to 2.5 points, all from the two pretrained SAEs, sharing one feature set. Most flips were fluent switches between candidates; on MuSiQue, the effect concentrated post hoc where the Solver was uncertain. Equal-size edits along the top ten raw coordinate axes had larger estimated effects, but the suppression edit left 10.1\% of answers outside both candidates. The selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to describe, produced no effect surviving correction. SAEs' selected features offered less disruptive intervention targets, but not better prediction or a readable mechanism of feedback uptake.
 }
 
 
@@ -647,7 +647,7 @@ Effects are reported in percentage points, with 95\% percentile bootstrap confid
 
 The primary family of hypotheses was specified before running the study cohort and consisted of nine one-sided tests, corresponding to the three primary SAEs and three intervention arms, with both decision directions pooled. Each test evaluated whether targeted interventions produced a greater flip rate than matched random interventions. The Holm procedure \cite{holm1979simple} was used to correct for multiple comparisons at $\alpha=0.05$. The primary hypothesis was considered supported if at least one of the nine comparisons remained significant following correction.
 
-Secondary comparisons were two-sided and Holm-corrected within separate prespecified families: effects by decision direction (within each representation), differences between SAEs (the three prespecified pairs across the three arms), and differences between intervention arms (within each representation). Analyses involving raw coordinate axes, the fully fine-tuned SAE, data source, and confidence strata were treated as exploratory; the data-source and confidence analyses were also post hoc. For data source, the primary test was repeated within MuSiQue and within synthetic episodes, as two-sided tests with Holm correction across each source's nine SAE--arm tests. For confidence, an episode was \emph{confident} if the unedited replay assigned probability at least 0.999 to the first token of its stored second answer and \emph{unsure} otherwise. Each episode's targeted-minus-random difference was averaged over the nine primary SAE--arm conditions and summarized for each stratum within each source, with episode-level bootstrap intervals; the strata were not compared with a formal test.
+Secondary comparisons were two-sided and Holm-corrected within separate prespecified families: effects by decision direction (within each representation), differences between SAEs (the three prespecified pairs across the three arms), and differences between intervention arms (within each representation). The raw-axis control was not part of the primary family or the between-SAE contrasts, and no test compared its effects with those of the SAEs. Analyses involving the fully fine-tuned SAE, data source, and confidence strata were treated as exploratory; the data-source and confidence analyses were also post hoc. For data source, the primary test was repeated within MuSiQue and within synthetic episodes, as two-sided tests with Holm correction across each source's nine SAE--arm tests. For confidence, an episode was \emph{confident} if the unedited replay assigned probability at least 0.999 to the first token of its stored second answer and \emph{unsure} otherwise. Each episode's targeted-minus-random difference was averaged over the nine primary SAE--arm conditions and summarized for each stratum within each source, with episode-level bootstrap intervals; the strata were not compared with a formal test.
 
 \section{Results}\label{sec:results}
 
@@ -943,7 +943,7 @@ under random edits to 6.2\% under targeted edits, a difference of 2.5
 percentage points (adjusted $p=0.004$). The custom $L_1$ SAE did not produce a
 significant result after correction; its largest effect was 1.8 points
 ($p=0.051$). Figure~\ref{fig:results-causal} shows all nine effects and
-intervals.
+intervals, together with the raw-axis control described below.
 
 The tests above compare each SAE's targeted edits with its own random
 control. A significant effect for one SAE and a nonsignificant effect for
@@ -965,22 +965,29 @@ were more causally effective than another's.
     \centering
     \includegraphics[width=\linewidth]{Fig7}
     \caption{Targeted-minus-random changes in decision-flip rate for the nine
-    prespecified causal tests. Error bars are unadjusted paired 95\% confidence
-    intervals; filled markers identify the four comparisons whose one-sided
-    $p$-values survived Holm correction across the nine tests, and hollow
-    markers the five that did not. Excluding zero in an interval is therefore
-    not itself the multiplicity-adjusted significance decision. Effects were
-    positive but small and depended on the SAE representation and intervention
-    direction}
+    prespecified causal tests (circles) and, below the dotted line, the
+    control edits along the ten selected raw coordinate axes (gray
+    squares). Error bars are unadjusted paired 95\% confidence intervals;
+    filled circles identify the four comparisons whose one-sided $p$-values
+    survived Holm correction across the nine tests, and hollow circles the five
+    that did not. Excluding zero in an interval is therefore not itself the
+    multiplicity-adjusted significance decision. The raw-axis rows are not part
+    of the corrected family and were not compared with the SAE rows by a formal
+    test. SAE effects were small and depended on the representation and
+    intervention direction}
     \label{fig:results-causal}
 \end{figure}
 
 Most SAE-induced flips were switches between the two candidate answers:
 targeted SAE edits left at most 3.9\% of answers outside both candidates in any
 arm (Figure~\ref{fig:results-out-rate}). Edits of the same norm along the ten
-selected raw coordinate axes produced larger targeted-minus-random effects of
-+4.0, +1.7, and +4.1 percentage points for the decrease, increase, and both
-arms, respectively, but also caused greater output disruption; the raw-axis
+selected raw coordinate axes produced larger targeted-minus-random point
+estimates of $+4.0$ (95\% CI: $+2.4$ to $+5.7$), $+1.7$ ($+0.1$ to $+3.3$), and
+$+4.1$ ($+2.4$ to $+5.8$) percentage points for the decrease, increase, and both
+arms, respectively (Figure~\ref{fig:results-causal}). As a control, these
+comparisons were not Holm-corrected, and no test compared them with the SAE
+effects.
+The raw-axis edits also caused greater output disruption; the raw-axis
 suppression edit left 10.1\% of responses outside both candidates. The
 exploratory fully fine-tuned SAE, whose encoder was also adapted and which
 therefore had its own feature sets, gave effects of $+0.3$, $+1.9$, and $+2.0$
@@ -1038,7 +1045,7 @@ split was post hoc.
 Overall, the results show that selected SAE features can influence feedback
 uptake under controlled interventions, although the effects were small and
 conditional. Raw activations were stronger for prediction, and edits along the
-selected raw coordinate axes moved the decision further than SAE edits, while
+selected raw coordinate axes had larger estimated effects than SAE edits, while
 the targeted SAE edits produced less disruption than the targeted raw-axis
 edits, an advantage of the selected feature sets rather than of SAE edits in
 general (random $L_1$ edits were as disruptive as targeted raw-axis edits in
@@ -1117,10 +1124,12 @@ pipeline has no content-independent representation at all.
 
 \subsection{Targeted sparse edits traded effect size for specificity}
 
-Edits of the same norm along the ten selected raw coordinate axes moved the
-decision further than SAE edits ($+4.0$, $+1.7$, and $+4.1$ points against
-random for the decrease, increase, and both arms), but the raw-axis
-suppression edit left 10.1\% of answers outside both candidates. Targeted SAE edits, by contrast, left at most 3.9\% of
+Edits of the same norm along the ten selected raw coordinate axes had larger
+estimated effects than SAE edits ($+4.0$, $+1.7$, and $+4.1$ points against
+random for the decrease, increase, and both arms; Figure~\ref{fig:results-causal}),
+although this difference was not formally tested and was smallest in the
+increase arm. The raw-axis
+suppression edit, however, left 10.1\% of answers outside both candidates. Targeted SAE edits, by contrast, left at most 3.9\% of
 answers outside both candidates in any arm. This advantage belongs to the
 selected feature sets, not to SAE edits in general: random $L_1$ edits in the
 both arm left 6.9\% of answers outside both candidates, close to the 6.3\% of
@@ -1256,7 +1265,7 @@ pretrained SAEs' features changed the decision more often than equal-size
 random edits in four of nine tests, but by small margins and from two SAEs that
 share one feature set, and those features mostly tracked the Critic's answer
 type rather than deference. Compared with targeted edits along raw coordinate
-axes, targeted SAE edits had smaller effects but disrupted generation less, an
+axes, targeted SAE edits had smaller estimated effects but disrupted generation less, an
 advantage of the selected feature sets rather than of SAE edits in general. SAEs therefore offered selective
 intervention targets, not a readable mechanism of feedback uptake. Testing
 prediction, interpretation, and causal effect separately, against random or
