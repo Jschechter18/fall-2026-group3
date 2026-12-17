@@ -1,4 +1,5 @@
-%% Journal manuscript for Neural Computing and Applications (Springer).
+%% Journal manuscript for Autonomous Intelligent Systems (Springer Nature,
+%% single-blind review).
 %% Built on the Springer Nature LaTeX template, Version 3.1 (December 2024).
 %% The untouched template, sample article, and user manual are kept in
 %% sn-article-template/ for reference.
@@ -13,15 +14,14 @@
 %%=====================================================================%%
 %% Document class
 %%   pdflatex          required by Springer's submission systems
-%%   sn-basic          Springer Basic reference list, as NCA's guidelines
-%%                     require; the class picks sn-basic.bst, so do NOT
-%%                     add \bibliographystyle
-%%   Numbered          keeps citations numbered in square brackets [1]
-%%                     (without it, sn-basic switches to author-year)
+%%   sn-mathphys-num   Springer Math & Physical Sciences reference list,
+%%                     numbered [1], matching the example references in
+%%                     AIS's author guidelines; the class picks
+%%                     sn-mathphys-num.bst, so do NOT add \bibliographystyle
 %%   lineno            add for line numbers in the margin (review copies)
 %%   referee           add for double line spacing
 %%=====================================================================%%
-\documentclass[pdflatex,sn-basic,Numbered]{sn-jnl}
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
 
 %%%% Packages (the class already loads hyperref and natbib)
 \usepackage{graphicx}%
@@ -56,16 +56,23 @@
 \title[Adopt or Retain?]{Adopt or Retain? Testing Sparse Autoencoder Features
 as Explanations of Feedback Uptake in a Language Model}
 
-%% ANONYMIZED for NCA's double-blind review. Authors, affiliations, the
-%% corresponding author, acknowledgements, funding and author contributions
-%% are in title_page.tex; restore them from there for the camera-ready version.
+%% Single-blind review: authors are named in the manuscript.
+%% \author* marks the corresponding author.
+\author*[1]{\fnm{Joshua} \sur{Schechter}}\email{j.schechter@gwu.edu}
+\author[1]{\fnm{Israel} \sur{Omoniyi}}\email{o.israel@gwu.edu}
+\author[1]{\fnm{Raye Hazel} \sur{Oji}}\email{r.oji@gwu.edu}
+\author[1]{\fnm{Amir} \sur{Jafari}}\email{ajafari@gwu.edu}
+
+\affil[1]{\orgdiv{Data Science Program}, \orgname{The George Washington
+University}, \orgaddress{\city{Washington}, \state{DC}, \country{USA}}}
 
 %%=====================================================================%%
 %% Abstract and keywords
-%% TODO: check NCA's abstract word limit and keyword count.
+%%   Abstract: 150--250 words, no undefined abbreviations or citations.
+%%   Keywords: 4--6.
 %%=====================================================================%%
 \abstract{
-    Language models increasingly revise answers after other models' feedback, but behavior alone cannot show why a model adopts or retains it. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. A Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing both. An LLM judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels); we analyzed Adoption and Retention. We encoded the Solver's Layer 25 residual stream with a custom $L_1$ SAE, a frozen Gemma Scope 2 SAE, and its decoder-adapted variant. Validation probes on raw activations reached 0.843 balanced accuracy, against 0.773 for the $L_1$ SAE and 0.706 for the pretrained SAEs. On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in four of nine Holm-corrected tests, by 1.6 to 2.5 points, all from the two pretrained SAEs, sharing one feature set. Most flips were fluent switches between candidates; on MuSiQue, the effect concentrated post hoc where the Solver was uncertain. Equal-size edits along the top ten raw coordinate axes had larger estimated effects, but the suppression edit left 10.1\% of answers outside both candidates. The selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to describe, produced no effect surviving correction. SAEs' selected features offered less disruptive intervention targets, but not better prediction or a readable mechanism of feedback uptake.
+    Language models increasingly revise answers after other models' feedback, but behavior alone cannot show why a model adopts or retains it. We tested whether sparse autoencoder (SAE) features explain and causally influence this decision. A Gemma~3 4B Solver answered MuSiQue and synthetic multi-hop questions, a Qwen3 4B Critic answered independently, and the Solver answered again after seeing both. A language-model judge labeled episodes as Adoption, Retention, Agreement, or Out (Cohen's $\kappa=0.787$ against blind human labels); we analyzed Adoption and Retention. We encoded the Solver's Layer 25 residual stream with a custom $L_1$ SAE, a frozen Gemma Scope 2 SAE, and its decoder-adapted variant. Validation probes on raw activations reached 0.843 balanced accuracy, versus 0.773 ($L_1$ SAE) and 0.706 (pretrained SAEs). On 983 held-out episodes, editing selected features flipped the decision more often than equal-size random edits in four of nine Holm-corrected tests, by 1.6--2.5 points, all from the two pretrained SAEs, sharing one feature set. Most flips were fluent switches between candidates; on MuSiQue, the effect concentrated post hoc where the Solver was uncertain. Equal-size edits along the top ten raw coordinate axes had larger estimated effects, but the suppression edit left 10.1\% of answers outside both candidates. Selected features mostly tracked the Critic's answer type, not deference, and the $L_1$ features, the easiest to describe, produced no effect surviving correction. SAE-selected features offered less disruptive intervention targets, but not better prediction or a readable mechanism of feedback uptake.
 }
 
 
@@ -74,6 +81,11 @@ as Explanations of Feedback Uptake in a Language Model}
 activation steering, large language models}
 
 \maketitle
+
+%% ORCID iDs as text: the class's \orcid needs an Orcidlogo.eps this
+%% directory does not have. Add each co-author's iD here as it arrives.
+\bmhead{ORCID iDs}
+Joshua Schechter: \url{https://orcid.org/0009-0005-8783-9144}
 
 %%=====================================================================%%
 %% Main text
@@ -205,7 +217,7 @@ differed and A2 matched A1. Agreement meant all three shared a position, while
 Out covered a third answer or an indeterminate comparison. Adoption and
 Retention provided 35,524 binary episodes. In a blind, stratified audit,
 human--Claude labels agreed on 84 of 100 validation episodes (Cohen's
-$\kappa = 0.787$). On the two classes used in the analyses, the human annotator
+$\kappa = 0.787$ \cite{cohen1960kappa}). On the two classes used in the analyses, the human annotator
 confirmed 44 of the 50 episodes that Claude labeled Adoption or Retention
 (precision 0.88: 23 of 25 Adoption and 21 of 25 Retention); all six
 disagreements were labeled Agreement by the human.
@@ -703,7 +715,7 @@ Figure~\ref{fig:results-candidate-order}.
     \includegraphics[width=\linewidth]{Fig4}
     \caption{Adoption rate among binary episodes by candidate presentation
     order for (a) MuSiQue and (b) the synthetic questions. Points show rates,
-    bars show 95\% Wilson intervals, and the dashed line marks 50\%. The
+    bars show 95\% Wilson intervals \cite{wilson1927probable}, and the dashed line marks 50\%. The
     Critic-first order increases Adoption on MuSiQue but decreases it on the
     synthetic questions}
     \label{fig:results-candidate-order}
@@ -1283,15 +1295,20 @@ scales.
 
 \bmhead{Acknowledgements}
 
-Acknowledgements are provided on the separate title page.
+We acknowledge the Data Science Program at The George Washington University
+for providing the academic environment in which this work was developed.
 
 %% Springer requires every heading below. Write "Not applicable" for any
 %% heading that does not apply; do not delete headings.
 \section*{Statements and Declarations}
 
 \begin{itemize}
-\item \textbf{Funding:} Funding information is provided on the separate
-title page.
+\item \textbf{Funding:} This research was conducted as part of the Data
+Science Capstone at The George Washington University. The project used
+in-kind computational support through the university's academic Amazon Web
+Services environment, including Amazon Bedrock for Claude API calls and AWS
+EC2 and Amazon S3 for distributed computation and artifact storage. No
+separate external grant or award number is reported.
 \item \textbf{Competing interests:} The authors declare that they have no
 relevant financial or non-financial competing interests.
 \item \textbf{Ethics approval and consent to participate:} This study used
@@ -1310,7 +1327,8 @@ dataset \texttt{dgslibisey/MuSiQue} at revision
 are not redistributed in the project repository. The project repository
 contains the synthetic-data generation and labeling protocols, derived labels,
 experiment summaries, statistical results, figures, and reproducibility
-instructions; the link is withheld for double-blind review. The final collection
+instructions, and is available at
+\url{https://github.com/Jschechter18/fall-2026-group3}. The final collection
 contains 101,168 Solver--Critic episodes, including 35,524 episodes eligible
 for the binary Adoption-versus-Retention task. The synthetic question set, the
 complete generated interaction records, activation caches, and model
@@ -1325,11 +1343,21 @@ separately from the public repository.
 \item \textbf{Code availability:} The source code for distributed
 Solver--Critic collection, Claude-based labeling, activation extraction,
 sparse autoencoder training, prediction probes, feature selection, and causal
-interventions is available in the project repository, whose link is withheld for
-double-blind review. The repository also
+interventions is available in the project repository,
+\url{https://github.com/Jschechter18/fall-2026-group3}. The repository also
 contains experimental run records and reproduction instructions.
-\item \textbf{Author contribution:} Author contributions are provided on the
-separate title page.
+\item \textbf{Author contribution:} Joshua Schechter contributed to
+conceptualization, research methodology, sparse autoencoder development,
+software integration, project coordination, and manuscript preparation.
+Israel Omoniyi contributed to Solver--Critic pipeline development, data
+collection and processing, behavioral-label validation, human-label auditing,
+experimental documentation, analysis, visualization, and manuscript
+preparation. Raye Hazel Oji contributed to experimental methodology,
+synthetic-question generation, prediction probes, feature selection, causal
+intervention design, statistical analysis, and manuscript preparation. Amir
+Jafari supervised the research and reviewed the manuscript. Joshua Schechter,
+Israel Omoniyi, and Raye Hazel Oji participated in the human annotation
+audit.
 \item \textbf{Declaration of generative AI use:} Gemma 3 was used as the
 Solver, Qwen3 as the Critic, and Claude models accessed through Amazon Bedrock
 were used for synthetic-question generation, automated behavioral labeling,
@@ -1343,7 +1371,7 @@ scientific claims, results, references, and final text.
 %% Appendices (delete the environment if none are needed)
 %%=====================================================================%%
 \clearpage
-%% NCA: appendix figures continue the main-text numbering (Fig. 10, not
+%% Appendix figures continue the main-text numbering (Fig. 10, not
 %% Fig. A1). The class resets the figure counter and prefixes the appendix
 %% letter, so save the count here and restore it inside the environment.
 \newcounter{mainfigures}
@@ -1523,5 +1551,24 @@ Final answer:
 %% References: entries live in references.bib
 %%=====================================================================%%
 \bibliography{references}
+
+%%=====================================================================%%
+%% Author biographies
+%%   AIS asks research articles for one biography per author, "preferably
+%%   expected in fewer than 100 words".
+%% TODO: replace each placeholder with the author's biography (<100 words),
+%% then delete this TODO.
+%%=====================================================================%%
+\section*{Author biographies}
+
+\noindent\textbf{Joshua Schechter} is completing an M.S. in Data Science at The George Washington University, Washington, DC, USA, and holds a B.S. in Computational
+Biology from the University of Pittsburgh. Schechter has over three years of experience as a software engineer in the defense industry. Schechter's research interests 
+include mechanistic interpretability, sparse autoencoders, and the behavior of language models in multi-agent systems.
+
+\noindent\textbf{Israel Omoniyi} TODO: biography (fewer than 100 words).
+
+\noindent\textbf{Raye Hazel Oji} TODO: biography (fewer than 100 words).
+
+\noindent\textbf{Amir Jafari} TODO: biography (fewer than 100 words).
 
 \end{document}
