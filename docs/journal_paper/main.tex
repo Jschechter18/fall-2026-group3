@@ -1293,34 +1293,15 @@ scales.
 %%=====================================================================%%
 \backmatter
 
-\bmhead{Acknowledgements}
-
-We acknowledge the Data Science Program at The George Washington University
-for providing the academic environment in which this work was developed.
-
-%% Springer requires every heading below. Write "Not applicable" for any
-%% heading that does not apply; do not delete headings.
-\section*{Statements and Declarations}
+%% AIS's submission checklist requires a "Declarations" section with these
+%% subheadings, in this order: Availability of data and material, Competing
+%% interests, Funding, Authors' contributions, Acknowledgements. Write "Not
+%% applicable" for any that does not apply; do not delete headings. The
+%% items after Acknowledgements are additional Springer declarations.
+\section*{Declarations}
 
 \begin{itemize}
-\item \textbf{Funding:} This research was conducted as part of the Data
-Science Capstone at The George Washington University. The project used
-in-kind computational support through the university's academic Amazon Web
-Services environment, including Amazon Bedrock for Claude API calls and AWS
-EC2 and Amazon S3 for distributed computation and artifact storage. No
-separate external grant or award number is reported.
-\item \textbf{Competing interests:} The authors declare that they have no
-relevant financial or non-financial competing interests.
-\item \textbf{Ethics approval and consent to participate:} This study used
-the publicly available MuSiQue benchmark and synthetically generated
-model-evaluation data. No external human participants or annotators were
-recruited. Human validation consisted of a blind audit of 100 model-generated
-interactions performed by three of the authors; ethics approval and consent to
-participate were therefore not applicable.
-\item \textbf{Consent for publication:} Not applicable. The study reports
-computational experiments and annotations of model-generated outputs rather
-than identifiable participant information.
-\item \textbf{Data availability:} The study uses the publicly available
+\item \textbf{Availability of data and material:} The study uses the publicly available
 MuSiQue benchmark \cite{trivedi2022musique}, obtained from the Hugging Face
 dataset \texttt{dgslibisey/MuSiQue} at revision
 \texttt{c8f4f8c9465fb69d31a8eae894c3fd509c4ca321}; the original MuSiQue files
@@ -1335,8 +1316,7 @@ complete generated interaction records, activation caches, and model
 checkpoints are not publicly available because they are held in institutional
 Amazon Web Services storage that is not publicly accessible. The
 synthetic-question generation scripts and prompts are included in the project
-repository, so a comparable question set can be regenerated.
-\item \textbf{Materials availability:} The underlying pretrained models are
+repository, so a comparable question set can be regenerated. The underlying pretrained models are
 available from their respective providers subject to applicable access and
 licensing conditions. Large checkpoints and activation artifacts are stored
 separately from the public repository.
@@ -1346,7 +1326,15 @@ sparse autoencoder training, prediction probes, feature selection, and causal
 interventions is available in the project repository,
 \url{https://github.com/Jschechter18/fall-2026-group3}. The repository also
 contains experimental run records and reproduction instructions.
-\item \textbf{Author contribution:} Joshua Schechter contributed to
+\item \textbf{Competing interests:} The authors declare that they have no
+relevant financial or non-financial competing interests.
+\item \textbf{Funding:} This research was conducted as part of the Data
+Science Capstone at The George Washington University. The project used
+in-kind computational support through the university's academic Amazon Web
+Services environment, including Amazon Bedrock for Claude API calls and AWS
+EC2 and Amazon S3 for distributed computation and artifact storage. No
+separate external grant or award number is reported.
+\item \textbf{Authors' contributions:} Joshua Schechter contributed to
 conceptualization, research methodology, sparse autoencoder development,
 software integration, project coordination, and manuscript preparation.
 Israel Omoniyi contributed to Solver--Critic pipeline development, data
@@ -1358,6 +1346,18 @@ intervention design, statistical analysis, and manuscript preparation. Amir
 Jafari supervised the research and reviewed the manuscript. Joshua Schechter,
 Israel Omoniyi, and Raye Hazel Oji participated in the human annotation
 audit.
+\item \textbf{Acknowledgements:} We acknowledge the Data Science Program at
+The George Washington University for providing the academic environment in
+which this work was developed.
+\item \textbf{Ethics approval and consent to participate:} This study used
+the publicly available MuSiQue benchmark and synthetically generated
+model-evaluation data. No external human participants or annotators were
+recruited. Human validation consisted of a blind audit of 100 model-generated
+interactions performed by three of the authors; ethics approval and consent to
+participate were therefore not applicable.
+\item \textbf{Consent for publication:} Not applicable. The study reports
+computational experiments and annotations of model-generated outputs rather
+than identifiable participant information.
 \item \textbf{Declaration of generative AI use:} Gemma 3 was used as the
 Solver, Qwen3 as the Critic, and Claude models accessed through Amazon Bedrock
 were used for synthetic-question generation, automated behavioral labeling,
